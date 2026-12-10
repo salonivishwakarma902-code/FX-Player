@@ -262,7 +262,7 @@ dependencies {
   // Android Credential Manager & Google Identity for Firebase Google Sign-In
   "gmsImplementation"("androidx.credentials:credentials:1.3.0")
   "gmsImplementation"("androidx.credentials:credentials-play-services-auth:1.3.0")
-  "gmsImplementation"("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+  "gmsImplementation"("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 
   // GMS Location Services for high-accuracy weather AI context
   "gmsImplementation"(libs.play.services.location)
