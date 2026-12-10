@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "373277252469",
+    "project_id": "fx-player-bc24e",
+    "storage_bucket": "fx-player-bc24e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:373277252469:android:7606d3878a55682f69d13c",
+        "android_client_info": {
+          "package_name": "com.fxplayer.music"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "373277252469-56ssv44tivbnd5v9lf0deajp644p9aqd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fxplayer.music",
+            "certificate_hash": "770a0069be662d1c2b3b5267c00f1c00d3ebe5d9"
+          }
+        },
+        {
+          "client_id": "373277252469-ujt0vh5560qtk8ut1jof8t7n0spqa5q9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fxplayer.music",
+            "certificate_hash": "80a999408626f80e6a887c464c639735332490ea"
+          }
+        },
+        {
+          "client_id": "373277252469-rciuhkim829ulvdg4j0uu9adpscjf0cb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCO5NFedGioId6QNFt5aFgYPqhRl6oGk_U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "373277252469-rciuhkim829ulvdg4j0uu9adpscjf0cb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
