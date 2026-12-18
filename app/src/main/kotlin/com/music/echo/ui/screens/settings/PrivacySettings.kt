@@ -370,7 +370,7 @@ fun PrivacySettings(
             },
           ),
           Material3SettingsItem(
-            icon = painterResource(R.drawable.verified_user),
+            icon = painterResource(R.drawable.lock_open),
             title = { Text("Face ID / Fingerprint Unlock") },
             description = {
               Text(
