@@ -84,10 +84,10 @@ import echo.music.iad1tya.ui.component.FxCustomWallpaperStore
 import echo.music.iad1tya.ui.component.FxGlassPreset
 import echo.music.iad1tya.ui.component.FxPerformanceMode
 import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.component.LocalGlassEffectConfig
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.component.fxGlassCard
-import echo.music.iad1tya.ui.component.fxPressBounce
 import echo.music.iad1tya.ui.component.fxRgbGlowBorder
 import echo.music.iad1tya.ui.component.isLowRam4GbDevice
 import echo.music.iad1tya.ui.component.rememberBeatReactiveRgbState
@@ -107,27 +107,27 @@ fun FxUiStudioScreen(
   val scope = rememberCoroutineScope()
   val is4GbDevice = remember(context) { isLowRam4GbDevice(context) }
 
-  var selectedPresetKey by rememberPreference(FxGlassPresetKey, defaultValue = FxGlassPreset.SERENE_ICE.key)
+  var selectedPresetKey by rememberPreference(FxGlassPresetKey, defaultValue = FxGlassPreset.CRYSTAL_DARK_LENS.key)
   var perfModeKey by rememberPreference(FxPerformanceModeKey, defaultValue = FxPerformanceMode.AUTO.key)
   var customBgPath by rememberPreference(FxCustomBgPathKey, defaultValue = "")
-  var customBgBlur by rememberPreference(FxCustomBgBlurKey, defaultValue = 6f)
-  var customBgDim by rememberPreference(FxCustomBgDimKey, defaultValue = 0.38f)
+  var customBgBlur by rememberPreference(FxCustomBgBlurKey, defaultValue = 24f)
+  var customBgDim by rememberPreference(FxCustomBgDimKey, defaultValue = 0.62f)
 
-  var globalEnabled by rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = true)
-  var surfaceTintInt by rememberPreference(LiquidGlassSurfaceTintColorKey, defaultValue = 0xFFDDF3FF.toInt())
-  var surfaceOpacity by rememberPreference(LiquidGlassSurfaceOpacityKey, defaultValue = 0.24f)
-  var vibrancy by rememberPreference(LiquidGlassVibrancyKey, defaultValue = 1.25f)
-  var blurRadius by rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 10f)
-  var lensHeight by rememberPreference(LiquidGlassLensHeightKey, defaultValue = 0.48f)
-  var lensAmount by rememberPreference(LiquidGlassLensAmountKey, defaultValue = 0.52f)
+  var globalEnabled by rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = false)
+  var surfaceTintInt by rememberPreference(LiquidGlassSurfaceTintColorKey, defaultValue = 0)
+  var surfaceOpacity by rememberPreference(LiquidGlassSurfaceOpacityKey, defaultValue = 0.18f)
+  var vibrancy by rememberPreference(LiquidGlassVibrancyKey, defaultValue = 1.20f)
+  var blurRadius by rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 0f)
+  var lensHeight by rememberPreference(LiquidGlassLensHeightKey, defaultValue = 0.50f)
+  var lensAmount by rememberPreference(LiquidGlassLensAmountKey, defaultValue = 0.80f)
   var chromaticAberration by rememberPreference(LiquidGlassChromaticAberrationKey, defaultValue = true)
 
   var cardGlassEnabled by rememberPreference(FxCardGlassEnabledKey, defaultValue = true)
   var smoothAnimations by rememberPreference(FxSmoothAnimationsEnabledKey, defaultValue = true)
   var rgbBeatSync by rememberPreference(FxRgbBeatSyncEnabledKey, defaultValue = true)
-  var rgbIntensity by rememberPreference(FxRgbBeatIntensityKey, defaultValue = 0.85f)
+  var rgbIntensity by rememberPreference(FxRgbBeatIntensityKey, defaultValue = 1.40f)
   var startupSound by rememberPreference(FxStartupSoundEnabledKey, defaultValue = true)
-  var cornerRadius by rememberPreference(FxGlobalCornerRadiusKey, defaultValue = 24f)
+  var cornerRadius by rememberPreference(FxGlobalCornerRadiusKey, defaultValue = 32f)
 
   val galleryPicker =
     rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -178,6 +178,7 @@ fun FxUiStudioScreen(
           .padding(horizontal = 16.dp, vertical = 10.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+      val studioGlassConfig = LocalGlassEffectConfig.current
       // Live Preview Banner
       val currentPreset = FxGlassPreset.fromKey(selectedPresetKey)
       Box(
@@ -192,8 +193,8 @@ fun FxUiStudioScreen(
             .fxGlassCard(
               shape = RoundedCornerShape(cornerRadius.dp),
               tintColor = currentPreset.previewPrimary,
-              surfaceAlpha = 0.22f,
-              borderAlpha = 0.45f,
+              surfaceAlpha = 0.28f,
+              borderAlpha = 0.42f,
             )
             .padding(18.dp)
       ) {
@@ -253,7 +254,6 @@ fun FxUiStudioScreen(
             Column(
               modifier =
                 Modifier.width(156.dp)
-                  .fxPressBounce()
                   .clip(RoundedCornerShape(20.dp))
                   .background(
                     Brush.linearGradient(
@@ -328,7 +328,12 @@ fun FxUiStudioScreen(
       Column(
         modifier =
           Modifier.fillMaxWidth()
-            .fxGlassCard(shape = RoundedCornerShape(22.dp), enabled = true)
+            .fxGlassCard(
+              shape = RoundedCornerShape(22.dp),
+              tintColor = studioGlassConfig.surfaceTintColor,
+              surfaceAlpha = 0.28f,
+              borderAlpha = 0.36f,
+            )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
@@ -369,7 +374,7 @@ fun FxUiStudioScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
               ),
-            modifier = Modifier.weight(1f).fxPressBounce(),
+            modifier = Modifier.weight(1f),
           ) {
             Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
@@ -530,7 +535,12 @@ fun FxUiStudioScreen(
       Column(
         modifier =
           Modifier.fillMaxWidth()
-            .fxGlassCard(shape = RoundedCornerShape(22.dp), enabled = true)
+            .fxGlassCard(
+              shape = RoundedCornerShape(22.dp),
+              tintColor = studioGlassConfig.surfaceTintColor,
+              surfaceAlpha = 0.28f,
+              borderAlpha = 0.36f,
+            )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {

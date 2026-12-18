@@ -88,6 +88,7 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.db.entities.RecognitionHistory
 import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.ui.component.FxDynamicAudioPill
 import echo.music.iad1tya.ui.component.IconButton
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
@@ -351,10 +352,10 @@ private fun ListeningState(onCancel: () -> Unit) {
       }
     }
 
-    Text(
-      text = stringResource(R.string.listening),
-      style = MaterialTheme.typography.titleLarge,
-      color = MaterialTheme.colorScheme.onSurface,
+    FxDynamicAudioPill(
+      label = stringResource(R.string.listening),
+      isActive = true,
+      onStopOrEnd = onCancel,
     )
 
     OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }

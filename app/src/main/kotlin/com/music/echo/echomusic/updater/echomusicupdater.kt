@@ -345,7 +345,7 @@ fun UpdateScreen(navController: NavHostController) {
                     } else {
                       val urlToDownload =
                         currentStatus.apkUrl
-                          ?: "https://github.com/EchoMusicApp/Echo-Music/releases/download/${currentStatus.version}/echomusic.apk"
+                          ?: "https://github.com/EchoMusicApp/Echo-Music/releases/download/${currentStatus.version}/fxplayer.apk"
 
                       val constraints =
                         Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -672,12 +672,6 @@ suspend fun checkForUpdate(
     ) -> Unit,
   onError: () -> Unit,
 ) {
-  // Upstream Echo Music auto-updater is disabled so users never overwrite FX Player.
-  withContext(Dispatchers.Main) {
-    onSuccess(BuildConfig.VERSION_NAME, false, emptyList(), "", "", null, null, null)
-  }
-  return
-  @Suppress("UNREACHABLE_CODE")
   withContext(Dispatchers.IO) {
     try {
       val url = URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/releases/latest")
@@ -815,10 +809,7 @@ private fun openTimedStream(url: String): java.io.InputStream =
  * may be a version or two behind "latest" right after installing an update) and returns its
  * changelog, mirroring the parsing [checkForUpdate] does for the newest release.
  */
-suspend fun fetchChangelogForVersion(currentVersion: String): WhatsNewInfo? = null
-
-@Suppress("unused")
-private suspend fun fetchUpstreamChangelogUnused(currentVersion: String): WhatsNewInfo? =
+suspend fun fetchChangelogForVersion(currentVersion: String): WhatsNewInfo? =
   withContext(Dispatchers.IO) {
     try {
       val cleanCurrent = currentVersion.removePrefix("b").removePrefix("v").trim()

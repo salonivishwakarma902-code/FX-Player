@@ -32,8 +32,10 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -65,6 +67,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -645,13 +648,24 @@ private fun SharedTransitionScope.ExpandedBar(
       }
 
       if (standaloneTab != null) {
+        val isStandaloneSelected = selectedTabKey == standaloneTab.key
+        val standaloneBgAlpha by
+          animateFloatAsState(
+            targetValue = if (isStandaloneSelected) 0.24f else 0f,
+            animationSpec = spring(stiffness = 260f, dampingRatio = 0.78f),
+            label = "standaloneGlow",
+          )
         ExpandedStandaloneTab(
           standaloneTab = standaloneTab,
           shapes = shapes,
           colors = colors,
           elevations = elevations,
           animatedVisibilityScope = animatedVisibilityScope,
-          tabBarContentModifier = tabBarContentModifier,
+          tabBarContentModifier =
+            tabBarContentModifier.background(
+              androidx.compose.ui.graphics.Color.White.copy(alpha = standaloneBgAlpha),
+              shapes.standaloneTabShape,
+            ),
           modifier = Modifier.fillMaxHeight().aspectRatio(1f),
         )
       }
@@ -712,28 +726,40 @@ private fun SharedTransitionScope.ExpandedTabs(
   val tabOffsets = remember { mutableStateMapOf<Int, Dp>() }
   val density = LocalDensity.current
 
-  val selectedIndex = scope.tabs.indexOfFirst { it.key == selectedTabKey }.takeIf { it >= 0 } ?: 0
+  val rawIndex = scope.tabs.indexOfFirst { it.key == selectedTabKey }
+  var lastValidIndex by remember { mutableIntStateOf(0) }
+  if (rawIndex >= 0) {
+    lastValidIndex = rawIndex
+  }
+  val hasTabSelection = rawIndex >= 0
+  val selectedIndex = if (hasTabSelection) rawIndex else lastValidIndex
   val targetWidth = tabWidths[selectedIndex] ?: 0.dp
   val targetHeight = tabHeights[selectedIndex] ?: 0.dp
   val targetOffset = tabOffsets[selectedIndex] ?: 0.dp
 
+  val indicatorAlpha by
+    animateFloatAsState(
+      targetValue = if (hasTabSelection) 1f else 0f,
+      animationSpec = tween(durationMillis = 220),
+      label = "tabIndicatorAlpha",
+    )
   val animatedWidth by
     animateDpAsState(
       targetValue = targetWidth,
       label = "width",
-      animationSpec = spring(stiffness = 500f, dampingRatio = 0.9f),
+      animationSpec = spring(stiffness = 240f, dampingRatio = 0.74f),
     )
   val animatedHeight by
     animateDpAsState(
       targetValue = targetHeight,
       label = "height",
-      animationSpec = spring(stiffness = 500f, dampingRatio = 0.9f),
+      animationSpec = spring(stiffness = 240f, dampingRatio = 0.74f),
     )
   val animatedOffset by
     animateDpAsState(
       targetValue = targetOffset,
       label = "offset",
-      animationSpec = spring(stiffness = 500f, dampingRatio = 0.9f),
+      animationSpec = spring(stiffness = 240f, dampingRatio = 0.74f),
     )
 
   Box(
@@ -758,8 +784,9 @@ private fun SharedTransitionScope.ExpandedTabs(
         Modifier.offset(x = animatedOffset)
           .width(animatedWidth)
           .height(52.dp)
+          .graphicsLayer { alpha = indicatorAlpha }
           .clip(shapes.tabShape)
-          .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f)),
+          .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.24f)),
       )
     }
 

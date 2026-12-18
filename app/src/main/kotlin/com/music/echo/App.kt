@@ -155,7 +155,105 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
   }
 
   private suspend fun initializeSettings() {
-    val settings = dataStore.data.first()
+    var settings = dataStore.data.first()
+    if ((settings[FxDefaultsPresetVersionKey] ?: 0) < 3) {
+      dataStore.edit { s ->
+        // Player & Audio toggles
+        s[ShowSeekButtonsKey] = true
+        s[DownloadWithMetadataKey] = true
+        s[DownloadOnWifiOnlyKey] = true
+        s[CrossfadeEnabledKey] = true
+        s[CrossfadeDurationKey] = 12f
+        s[CrossfadeGaplessKey] = true
+        s[AutomixCrossfadeKey] = true
+        s[AutomixDebugOverlayKey] = false
+        s[EnableBitPerfectUsbDacKey] = true
+        s[HistoryDuration] = 31f
+        s[SkipSilenceKey] = true
+        s[SkipSilenceInstantKey] = true
+        s[AudioNormalizationKey] = true
+        s[VarispeedKey] = true
+        s[PreloadNextSongEnabledKey] = true
+        s[PreloadNextSongLimitKey] = 10
+        s[PreloadLyricsEnabledKey] = true
+        s[EnableGoogleCastKey] = true
+        s[SeekExtraSeconds] = true
+        s[PersistentQueueKey] = true
+        s[AutoLoadMoreKey] = true
+        s[AutoDownloadOnLikeKey] = true
+        s[SimilarContent] = true
+        s[RememberShuffleAndRepeatKey] = true
+        s[ShufflePlaylistFirstKey] = true
+        s[PreventDuplicateTracksInQueueKey] = true
+        s[AutoSkipNextOnErrorKey] = true
+        s[StopMusicOnTaskClearKey] = true
+        s[LanSyncEnabledKey] = true
+        s[PauseOnMute] = true
+        s[ResumeOnBluetoothConnectKey] = true
+        s[KeepScreenOn] = true
+        // Boss Requested Defaults:
+        // Apple Music Inspired = ON (UseNewPlayerDesignKey = false), Slider Visible + Wavy/Squiggly, Liquid Glass = OFF
+        s[AlbumArtThemeRecoloringKey] = true
+        s[EnableHighRefreshRateKey] = true
+        s[MiniPlayerBackgroundStyleKey] = PlayerBackgroundStyle.DEFAULT.name
+        s[PlayerBackgroundStyleKey] = PlayerBackgroundStyle.APPLE_MUSIC.name
+        s[UseNewPlayerDesignKey] = false
+        s[HidePlayerSliderKey] = false
+        s[SliderStyleKey] = SliderStyle.WAVY.name
+        s[SquigglySliderKey] = true
+        s[WavyPlayPauseKey] = true
+        s[EnablePlayerSwipeKey] = true
+        s[CanvasThumbnailAnimationKey] = true
+        s[RotatingThumbnailKey] = true
+        s[ShowCommentButtonKey] = true
+        s[ShowCodecOnPlayerKey] = true
+        s[SwipeSensitivityKey] = 1.0f
+        s[AppleMusicLyricsBlurKey] = true
+        s[LyricsStandardBlurKey] = true
+        s[LyricsClickKey] = true
+        s[LyricsScrollKey] = true
+        s[SwipeLyricsKey] = true
+        s[EnableLyricsThumbnailPlayPauseKey] = true
+        s[HideStatusBarOnFullscreenKey] = true
+        s[SwipeToSongKey] = true
+        s[SwipeToRemoveSongKey] = true
+        s[ListenTogetherInTopBarKey] = true
+        s[ShowLikedPlaylistKey] = true
+        s[ShowDownloadedPlaylistKey] = true
+        s[ShowExportedPlaylistKey] = true
+        s[ShowTopPlaylistKey] = true
+        s[ShowBottomPlaylistKey] = true
+        s[ShowCachedPlaylistKey] = true
+        // Liquid Glass OFF by default (enable from settings anytime), smooth animations & RGB sync ON
+        s[LiquidGlassGlobalEnabledKey] = false
+        s[UseFloatingNavBarKey] = true
+        s[LiquidGlassChromaticAberrationKey] = true
+        s[LiquidGlassDepthEffectKey] = true
+        s[LiquidGlassPlayerEnabledKey] = true
+        s[LiquidGlassMiniPlayerEnabledKey] = true
+        s[LiquidGlassNavBarEnabledKey] = true
+        s[LiquidGlassVibrancyKey] = 1.20f
+        s[FxPerformanceModeKey] = "AUTO"
+        s[FxCardGlassEnabledKey] = true
+        s[FxSmoothAnimationsEnabledKey] = true
+        s[FxRgbBeatSyncEnabledKey] = true
+        s[FxRgbBeatIntensityKey] = 1.40f
+        s[FxStartupSoundEnabledKey] = true
+        s[FxGlobalCornerRadiusKey] = 28f
+        s[FxCustomBgBlurKey] = 24f
+        s[FxCustomBgDimKey] = 0.62f
+        s[AiRecommendationsKey] = true
+        s[CreateFromTasteDailyKey] = true
+        s[MusicFlowEnabledKey] = true
+        s[MusicFlowAutoplayKey] = true
+        s[MusicFlowAutoNextKey] = true
+        s[MusicFlowAnimatedBackgroundKey] = true
+        s[MusicFlowLyricsKey] = true
+        s[MusicFlowHideRecentKey] = false
+        s[FxDefaultsPresetVersionKey] = 3
+      }
+      settings = dataStore.data.first()
+    }
     val locale = Locale.getDefault()
     val languageTag = locale.language
 
@@ -236,21 +334,35 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
 
   private fun observeSettingsChanges() {
     applicationScope.launch(Dispatchers.IO) {
+      val sixHoursMs = 6 * 60 * 60 * 1000L
       dataStore.data
         .map {
-          (try {
-            it[VisitorDataKey]
-          } catch (e: Exception) {
-            null
-          })
+          val vd = runCatching { it[VisitorDataKey] }.getOrNull()
+          val ts = runCatching { it[VisitorDataUpdatedAtKey] }.getOrNull() ?: 0L
+          vd to ts
         }
         .distinctUntilChanged()
-        .collect { visitorData ->
-          YouTube.visitorData =
-            visitorData?.takeIf { it != "null" }
-              ?: YouTube.visitorData().getOrNull()?.also { newVisitorData ->
-                dataStore.edit { settings -> settings[VisitorDataKey] = newVisitorData }
+        .collect { (visitorData, updatedAtMs) ->
+          val isStale =
+            visitorData.isNullOrBlank() ||
+              visitorData == "null" ||
+              updatedAtMs <= 0L ||
+              (System.currentTimeMillis() - updatedAtMs) > sixHoursMs
+          if (!isStale) {
+            YouTube.visitorData = visitorData
+          } else {
+            val fresh = YouTube.refreshVisitorData().getOrNull() ?: YouTube.visitorData().getOrNull()
+            if (!fresh.isNullOrBlank()) {
+              YouTube.visitorData = fresh
+              dataStore.edit { settings ->
+                settings[VisitorDataKey] = fresh
+                settings[VisitorDataUpdatedAtKey] = System.currentTimeMillis()
               }
+              echo.music.iad1tya.utils.InnerTubeXResolver.onSessionChanged()
+            } else {
+              YouTube.visitorData = visitorData?.takeIf { it != "null" }
+            }
+          }
         }
     }
 

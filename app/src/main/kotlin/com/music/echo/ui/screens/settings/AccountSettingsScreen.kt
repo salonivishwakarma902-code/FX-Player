@@ -42,9 +42,9 @@ import echo.music.iad1tya.models.AccountData
 import echo.music.iad1tya.ui.component.*
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.utils.rememberPreference
+import echo.music.iad1tya.auth.FxGoogleAuth
 import echo.music.iad1tya.viewmodels.AccountSettingsViewModel
 import echo.music.iad1tya.viewmodels.HomeViewModel
-import echo.music.iad1tya.auth.FxGoogleAuth
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -109,6 +109,7 @@ fun AccountSettingsScreen(
   val fxUser by FxGoogleAuth.currentUser.collectAsState()
 
   Scaffold(
+    containerColor = androidx.compose.ui.graphics.Color.Transparent,
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
       TopAppBar(
@@ -118,6 +119,11 @@ fun AccountSettingsScreen(
             Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
           }
         },
+        colors =
+          TopAppBarDefaults.topAppBarColors(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            scrolledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+          ),
         scrollBehavior = scrollBehavior,
       )
     },
@@ -186,7 +192,6 @@ fun AccountSettingsScreen(
             ),
           ),
       )
-
       Spacer(modifier = Modifier.height(16.dp))
 
       val savedAccounts =
@@ -230,7 +235,7 @@ fun AccountSettingsScreen(
       if (savedAccounts.isNotEmpty()) {
         Material3SettingsGroup(
           scrollState = scrollState,
-          title = "YouTube Library Sync (Optional)",
+          title = "Switch Accounts",
           items =
             savedAccounts.map { account ->
               Material3SettingsItem(
@@ -313,7 +318,7 @@ fun AccountSettingsScreen(
       } else {
         Material3SettingsGroup(
           scrollState = scrollState,
-          title = "YouTube Library Sync (Optional)",
+          title = "Accounts",
           items =
             listOf(
               Material3SettingsItem(
@@ -414,7 +419,7 @@ fun AccountSettingsScreen(
                 title = { Text(stringResource(R.string.more_content)) },
                 description = { Text(stringResource(R.string.more_content_desc)) },
                 trailingContent = {
-                  Switch(
+                  EchoSwitch(
                     checked = useLoginForBrowse,
                     onCheckedChange = {
                       YouTube.useLoginForBrowse = it
@@ -444,7 +449,7 @@ fun AccountSettingsScreen(
                 title = { Text(stringResource(R.string.yt_sync)) },
                 description = { Text(stringResource(R.string.yt_sync_desc)) },
                 trailingContent = {
-                  Switch(
+                  EchoSwitch(
                     checked = ytmSync,
                     onCheckedChange = onYtmSyncChange,
                     thumbContent = {

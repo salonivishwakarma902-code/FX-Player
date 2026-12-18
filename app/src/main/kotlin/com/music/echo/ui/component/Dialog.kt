@@ -1,5 +1,6 @@
 package echo.music.iad1tya.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import kotlinx.coroutines.delay
 
 @Composable
@@ -60,20 +63,38 @@ fun DefaultDialog(
   horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
   content: @Composable ColumnScope.() -> Unit,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
+  val glassConfig = LocalGlassEffectConfig.current
+  val dialogShape = if (isNothing) RoundedCornerShape(24.dp) else RoundedCornerShape(28.dp)
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
-      modifier = Modifier.padding(24.dp),
-      shape = AlertDialogDefaults.shape,
-      color = AlertDialogDefaults.containerColor,
-      tonalElevation = AlertDialogDefaults.TonalElevation,
+      modifier =
+        Modifier.padding(24.dp)
+          .let { base ->
+            if (isNothing) base
+            else base.fxGlassCard(
+              shape = dialogShape,
+              enabled = true,
+              tintColor = glassConfig.surfaceTintColor,
+              surfaceAlpha = 0.44f,
+              borderAlpha = 0.40f,
+            )
+          },
+      shape = dialogShape,
+      color = if (isNothing) tokens.surface1 else androidx.compose.ui.graphics.Color.Transparent,
+      border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+      tonalElevation = 0.dp,
+      shadowElevation = 0.dp,
     ) {
       Column(horizontalAlignment = horizontalAlignment, modifier = modifier.padding(24.dp)) {
         if (icon != null) {
           CompositionLocalProvider(
-            LocalContentColor provides AlertDialogDefaults.iconContentColor,
+            LocalContentColor provides
+              if (isNothing) tokens.textPrimary else AlertDialogDefaults.iconContentColor,
           ) {
             Box(Modifier.align(Alignment.CenterHorizontally)) { icon() }
           }
@@ -82,9 +103,13 @@ fun DefaultDialog(
         }
         if (title != null) {
           CompositionLocalProvider(
-            LocalContentColor provides AlertDialogDefaults.titleContentColor,
+            LocalContentColor provides
+              if (isNothing) tokens.textPrimary else AlertDialogDefaults.titleContentColor,
           ) {
-            ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
+            ProvideTextStyle(
+              if (isNothing) MaterialTheme.typography.headlineSmall
+              else MaterialTheme.typography.headlineSmall,
+            ) {
               Box(
                 Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally),
               ) {
@@ -102,7 +127,10 @@ fun DefaultDialog(
           Spacer(Modifier.height(24.dp))
 
           FlowRow(modifier = Modifier.align(Alignment.End)) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+            CompositionLocalProvider(
+              LocalContentColor provides
+                if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.primary,
+            ) {
               ProvideTextStyle(value = MaterialTheme.typography.labelLarge) { buttons() }
             }
           }
@@ -121,6 +149,7 @@ fun ActionPromptDialog(
   onConfirm: () -> Unit,
   onReset: (() -> Unit)? = null,
   onCancel: (() -> Unit)? = null,
+  useSplitConfirm: Boolean = false,
   content: @Composable ColumnScope.() -> Unit = {},
 ) {
   DefaultDialog(
@@ -139,21 +168,32 @@ fun ActionPromptDialog(
         }
       } else null,
     buttons = {
-      if (onReset != null) {
-        Row(modifier = Modifier.weight(1f)) {
-          TextButton(
-            onClick = { onReset() },
-          ) {
-            Text(stringResource(R.string.reset))
+      if (useSplitConfirm && onReset == null && onCancel != null) {
+        FxSplitConfirmButton(
+          idleLabel = stringResource(android.R.string.ok),
+          confirmLabel = stringResource(android.R.string.ok),
+          cancelLabel = stringResource(android.R.string.cancel),
+          onConfirm = onConfirm,
+          onCancel = onCancel,
+          startSplit = true,
+        )
+      } else {
+        if (onReset != null) {
+          Row(modifier = Modifier.weight(1f)) {
+            TextButton(
+              onClick = { onReset() },
+            ) {
+              Text(stringResource(R.string.reset))
+            }
           }
         }
-      }
 
-      if (onCancel != null) {
-        TextButton(onClick = { onCancel() }) { Text(stringResource(android.R.string.cancel)) }
-      }
+        if (onCancel != null) {
+          TextButton(onClick = { onCancel() }) { Text(stringResource(android.R.string.cancel)) }
+        }
 
-      Button(onClick = { onConfirm() }) { Text(stringResource(android.R.string.ok)) }
+        Button(onClick = { onConfirm() }) { Text(stringResource(android.R.string.ok)) }
+      }
     },
   ) {
     content()
@@ -168,15 +208,32 @@ fun ListDialog(
   title: (@Composable () -> Unit)? = null,
   content: LazyListScope.() -> Unit,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
+  val glassConfig = LocalGlassEffectConfig.current
+  val dialogShape = if (isNothing) RoundedCornerShape(24.dp) else RoundedCornerShape(28.dp)
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
-      modifier = Modifier.padding(24.dp),
-      shape = AlertDialogDefaults.shape,
-      color = color,
-      tonalElevation = AlertDialogDefaults.TonalElevation,
+      modifier =
+        Modifier.padding(24.dp)
+          .let { base ->
+            if (isNothing) base
+            else base.fxGlassCard(
+              shape = dialogShape,
+              enabled = true,
+              tintColor = glassConfig.surfaceTintColor,
+              surfaceAlpha = 0.44f,
+              borderAlpha = 0.40f,
+            )
+          },
+      shape = dialogShape,
+      color = if (isNothing) tokens.surface1 else androidx.compose.ui.graphics.Color.Transparent,
+      border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+      tonalElevation = 0.dp,
+      shadowElevation = 0.dp,
     ) {
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,

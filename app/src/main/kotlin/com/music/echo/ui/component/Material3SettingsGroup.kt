@@ -1,6 +1,7 @@
 package echo.music.iad1tya.ui.component
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -27,11 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.scrollToOnHighlight
 
 @Composable
@@ -41,88 +43,95 @@ fun Material3SettingsGroup(
   scrollState: ScrollState? = null,
   items: List<Material3SettingsItem>,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   Column(modifier = Modifier.fillMaxWidth()) {
     title?.let {
-      Text(
-        text = it.uppercase(),
-        style =
-          MaterialTheme.typography.labelLarge.copy(
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-          ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier =
-          Modifier.padding(
-            bottom = if (compact) 4.dp else 8.dp,
-            top = if (compact) 4.dp else 8.dp,
-            start = 8.dp,
-          ),
-      )
+      if (isNothing) {
+        NothingSectionHeader(
+          title = it,
+          modifier =
+            Modifier.padding(
+              bottom = if (compact) 6.dp else 10.dp,
+              top = if (compact) 4.dp else 8.dp,
+              start = 4.dp,
+              end = 4.dp,
+            ),
+        )
+      } else {
+        Text(
+          text = it.uppercase(),
+          style =
+            MaterialTheme.typography.labelLarge.copy(
+              fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            ),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier =
+            Modifier.padding(
+              bottom = if (compact) 4.dp else 8.dp,
+              top = if (compact) 4.dp else 8.dp,
+              start = 8.dp,
+            ),
+        )
+      }
     }
 
-    val glassConfig = LocalGlassEffectConfig.current
-    val useGlassCards = glassConfig.globalEnabled && glassConfig.cardGlassEnabled
-
-    Column(
-      modifier = Modifier.fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(if (useGlassCards) 6.dp else 2.dp),
-    ) {
-      items.forEachIndexed { index, item ->
-        val shape =
-          when {
-            items.size == 1 -> RoundedCornerShape(24.dp)
-            index == 0 ->
-              RoundedCornerShape(
-                topStart = 24.dp,
-                topEnd = 24.dp,
-                bottomStart = if (useGlassCards) 12.dp else 4.dp,
-                bottomEnd = if (useGlassCards) 12.dp else 4.dp,
+    if (isNothing) {
+      Card(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        shape = RoundedCornerShape(tokens.cardRadius),
+        colors = CardDefaults.cardColors(containerColor = tokens.surface1),
+        border = BorderStroke(tokens.borderWidth, tokens.border),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          items.forEachIndexed { index, item ->
+            Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
+            if (index < items.lastIndex) {
+              NothingDottedDivider(
+                color = tokens.border,
+                modifier = Modifier.padding(horizontal = if (compact) 14.dp else 20.dp),
               )
-            index == items.size - 1 ->
-              RoundedCornerShape(
-                topStart = if (useGlassCards) 12.dp else 4.dp,
-                topEnd = if (useGlassCards) 12.dp else 4.dp,
-                bottomStart = 24.dp,
-                bottomEnd = 24.dp,
-              )
-            else -> RoundedCornerShape(if (useGlassCards) 14.dp else 4.dp)
+            }
           }
-
-        val cardModifier =
-          Modifier.fillMaxWidth()
-            .animateContentSize()
-            .fxPressBounce(
-              enabled = glassConfig.smoothAnimationsEnabled && item.onClick != null,
-              pressedScale = 0.982f,
-            )
-            .let { base ->
-              if (useGlassCards && !item.isHighlighted) {
-                base.fxGlassCard(
-                  shape = shape,
-                  enabled = true,
-                  tintColor = glassConfig.surfaceTintColor,
-                  surfaceAlpha = 0.16f,
-                  borderAlpha = 0.34f,
+        }
+      }
+    } else {
+      Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        items.forEachIndexed { index, item ->
+          val shape =
+            when {
+              items.size == 1 -> RoundedCornerShape(24.dp)
+              index == 0 ->
+                RoundedCornerShape(
+                  topStart = 24.dp,
+                  topEnd = 24.dp,
+                  bottomStart = 4.dp,
+                  bottomEnd = 4.dp,
                 )
-              } else {
-                base
-              }
+              index == items.size - 1 ->
+                RoundedCornerShape(
+                  topStart = 4.dp,
+                  topEnd = 4.dp,
+                  bottomStart = 24.dp,
+                  bottomEnd = 24.dp,
+                )
+              else -> RoundedCornerShape(4.dp)
             }
 
-        Card(
-          modifier = cardModifier,
-          shape = shape,
-          colors =
-            CardDefaults.cardColors(
-              containerColor =
-                when {
-                  item.isHighlighted -> MaterialTheme.colorScheme.surfaceVariant
-                  useGlassCards -> Color.Transparent
-                  else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                },
-            ),
-          elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        ) {
-          Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
+          Card(
+            modifier = Modifier.fillMaxWidth().animateContentSize(),
+            shape = shape,
+            colors =
+              CardDefaults.cardColors(
+                containerColor =
+                  if (item.isHighlighted) MaterialTheme.colorScheme.surfaceVariant
+                  else MaterialTheme.colorScheme.surfaceContainerHigh,
+              ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+          ) {
+            Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
+          }
         }
       }
     }

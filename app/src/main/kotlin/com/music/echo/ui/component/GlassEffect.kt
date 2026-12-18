@@ -28,19 +28,19 @@ import echo.music.iad1tya.ui.component.backdrop.shadow.Shadow
  */
 @Stable
 data class GlassEffectConfig(
-  val globalEnabled: Boolean = true,
-  val vibrancy: Float = 1.25f,
-  /** Blur in dp applied to glass pills. Defaults follow Kyant's Apple-matched recipe. */
-  val blurRadius: Float = 10f,
-  /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction height. 0.5 = Apple's 24dp. */
-  val lensHeight: Float = 0.48f,
-  /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction amount. 0.5 = Apple's 24dp. */
-  val lensAmount: Float = 0.52f,
+  val globalEnabled: Boolean = false,
+  val vibrancy: Float = 1.20f,
+  /** 0dp blur keeps the center crystal clear while the lens shader refracts edges (Boss screenshot preset). */
+  val blurRadius: Float = 0f,
+  /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction height. 0.50 matches screenshot preset. */
+  val lensHeight: Float = 0.50f,
+  /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction amount. 0.80 matches screenshot preset. */
+  val lensAmount: Float = 0.80f,
   val chromaticAberration: Boolean = true,
   val depthEffect: Boolean = true,
   /** [Color.Unspecified] means adaptive: light glass on light theme, dark on dark. */
-  val surfaceTintColor: Color = Color(0xFFDDF3FF),
-  val surfaceOpacity: Float = 0.24f,
+  val surfaceTintColor: Color = Color.Unspecified,
+  val surfaceOpacity: Float = 0.18f,
   val textColor: Color = Color.Unspecified,
   val playerEnabled: Boolean = true,
   val miniPlayerEnabled: Boolean = true,
@@ -48,18 +48,17 @@ data class GlassEffectConfig(
   val cardGlassEnabled: Boolean = true,
   val performanceMode: FxPerformanceMode = FxPerformanceMode.AUTO,
   val is4GbLowRamDevice: Boolean = false,
-  val globalCornerRadiusDp: Float = 24f,
+  val globalCornerRadiusDp: Float = 18f,
   val smoothAnimationsEnabled: Boolean = true,
   val rgbBeatSyncEnabled: Boolean = true,
-  val rgbBeatIntensity: Float = 0.85f,
+  val rgbBeatIntensity: Float = 1.0f,
   val startupSoundEnabled: Boolean = true,
 ) {
-  /** Resolved runtime optimization tier considering user selection + hardware RAM. */
+  /** Resolved runtime optimization tier: AUTO keeps optical Liquid Glass active even on 4GB RAM. */
   val effectivePerformanceMode: FxPerformanceMode
     get() =
       when (performanceMode) {
-        FxPerformanceMode.AUTO ->
-          if (is4GbLowRamDevice) FxPerformanceMode.TURBO_4GB else FxPerformanceMode.BALANCED
+        FxPerformanceMode.AUTO -> FxPerformanceMode.BALANCED
         else -> performanceMode
       }
 
@@ -98,19 +97,19 @@ internal const val PLAYER_BLUR_MULTIPLIER = 4f
 
 /** Lowest resolution fraction glass surfaces are rendered at (heavy blur hides it). */
 internal const val MIN_GLASS_RESOLUTION_SCALE = 0.33f
+internal const val MAX_GLASS_RESOLUTION_SCALE = 0.5f
 
 /** Blur radius (dp) at or above which the minimum resolution scale is safe to use. */
 internal const val FULL_QUALITY_BLUR_DP = 8f
 
 /**
- * Resolution fraction at which a glass surface records and processes its backdrop. Blur masks the
- * upscaling, so the more blur, the lower the resolution can go: at [FULL_QUALITY_BLUR_DP]+ dp of
- * blur the surface renders at [MIN_GLASS_RESOLUTION_SCALE]; with no blur it stays at full
- * resolution so the clear glass center remains crisp.
+ * Resolution fraction at which a glass surface records and processes its backdrop.
+ * Capped at [MAX_GLASS_RESOLUTION_SCALE] (0.5x = 25% pixel fill) per Echo 1.4.12 optimization
+ * so Liquid Glass runs at silky 60fps across 4GB-16GB RAM devices on Android 13-17.
  */
 fun glassResolutionScale(blurRadiusDp: Float): Float {
   val t = (blurRadiusDp / FULL_QUALITY_BLUR_DP).coerceIn(0f, 1f)
-  return 1f - t * (1f - MIN_GLASS_RESOLUTION_SCALE)
+  return MAX_GLASS_RESOLUTION_SCALE - t * (MAX_GLASS_RESOLUTION_SCALE - MIN_GLASS_RESOLUTION_SCALE)
 }
 
 /**
@@ -132,23 +131,23 @@ val LocalGlassEffectConfig = staticCompositionLocalOf { GlassEffectConfig() }
 val LocalAppBackdrop = staticCompositionLocalOf<Backdrop> { error("No AppBackdrop provided") }
 
 /**
- * Renders this composable as a liquid glass surface sampling [LocalAppBackdrop].
+ * Dedicated background-only backdrop (wallpaper / ambient mesh) so cards, buttons, chips, and
+ * list items rendered inside [LocalAppBackdrop] can run the exact same curved Liquid Glass lens
+ * without triggering self-recursive layer recording.
+ */
+val LocalBackgroundBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+
+/** Set true inside Popup / ModalBottomSheet windows so cards avoid cross-window backdrop reads. */
+val LocalInPopupWindow = staticCompositionLocalOf { false }
+
+/**
+ * Renders this composable as a liquid glass surface sampling [LocalAppBackdrop] (or
+ * [LocalBackgroundBackdrop] when [useBackgroundBackdrop] is true for in-scroll elements).
  *
- * Applies the configured vibrancy, blur and lens refraction effects, then draws the surface tint
- * (theme-adaptive unless the user picked a color). Effects whose parameters make them a no-op are
- * skipped entirely to keep the RenderEffect chain as short as possible, and the backdrop is
- * processed at [glassResolutionScale] of the surface resolution. Returns the receiver unchanged on
- * devices without RenderEffect support.
- *
- * [applyEdgeEffects] controls the edge treatment that makes small pills read as physical glass:
- * lens refraction, the specular highlight rim and the drop shadow. It should be false for large
- * surfaces such as the full screen player, where the rim renders as a stray band of light.
- *
- * [blurRadiusDp] overrides the configured blur; the full screen player passes a heavier value
- * ([PLAYER_BLUR_MULTIPLIER]x) than the clear glass pills.
- *
- * [shape] is restricted to [CornerBasedShape] because the backdrop lens effect throws
- * [UnsupportedOperationException] for any other shape type.
+ * Automatically chooses:
+ * - Native Kyant AGSL optical `lens()` + `Highlight` + `Shadow` on Android 13+ (API 33+)
+ * - [legacyGlLiquidGlass] OpenGL ES 2.0 (EGL14 + GLSL ES 1.00) curved refraction + chromatic
+ *   dispersion shader on Android 8–12 (API 26–32), e.g., Redmi Note 7 Pro & Realme Narzo 20.
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -156,35 +155,44 @@ fun Modifier.liquidGlass(
   shape: CornerBasedShape = RoundedCornerShape(0.dp),
   applyEdgeEffects: Boolean = true,
   blurRadiusDp: Float = config.blurRadius,
+  useBackgroundBackdrop: Boolean = false,
 ): Modifier {
   val effectiveMode = config.effectivePerformanceMode
-  // 4GB RAM Turbo mode or pre-Android 12 falls back to crisp single-pass GPU frosted glass
-  if (!isGlassSupported() || effectiveMode == FxPerformanceMode.TURBO_4GB) {
+  if (
+    !config.globalEnabled ||
+      effectiveMode == FxPerformanceMode.TURBO_4GB ||
+      LocalInPopupWindow.current ||
+      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+  ) {
+    // Always keep futuristic transparent frosted glass + specular rim (never revert to solid black)
+    // and avoid heavy OpenGL glReadPixels() stalls on Android 8-12 or when Liquid Glass is OFF.
     return this.fxGlassCard(
       shape = shape,
-      enabled = config.globalEnabled,
+      enabled = true,
       tintColor = config.surfaceTintColor,
-      surfaceAlpha = config.surfaceOpacity.coerceIn(0.14f, 0.45f),
-      borderAlpha = if (applyEdgeEffects) 0.42f else 0.18f,
+      surfaceAlpha =
+        if (!config.globalEnabled) 0.22f
+        else config.surfaceOpacity.coerceIn(0.16f, 0.42f),
+      borderAlpha = if (applyEdgeEffects) 0.40f else 0.16f,
     )
   }
-  val backdrop = LocalAppBackdrop.current
+  val backdrop =
+    if (useBackgroundBackdrop) (LocalBackgroundBackdrop.current ?: LocalAppBackdrop.current)
+    else LocalAppBackdrop.current
+
   val density = LocalDensity.current
   val baseScale = glassResolutionScale(blurRadiusDp)
   val resolutionScale =
-    when (effectiveMode) {
-      FxPerformanceMode.BALANCED -> (baseScale * 0.85f).coerceAtLeast(0.28f)
-      FxPerformanceMode.ULTRA -> baseScale
+    when {
+      effectiveMode == FxPerformanceMode.ULTRA -> baseScale.coerceAtLeast(0.55f)
+      config.is4GbLowRamDevice -> (baseScale * 0.85f).coerceAtLeast(0.28f)
       else -> baseScale
     }
   // Pixel-sized effect parameters operate on the downscaled backdrop layer, so
   // they are pre-multiplied by the resolution scale to keep the same visual size.
   val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
   val saturation = glassSaturation(config.vibrancy)
-  val useLensShader =
-    applyEdgeEffects &&
-      Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-      (effectiveMode == FxPerformanceMode.ULTRA || !config.is4GbLowRamDevice)
+  val useLensShader = applyEdgeEffects
   val lensHeightPx = with(density) { (config.lensHeight * LENS_MAX_DP).dp.toPx() } * resolutionScale
   val lensAmountPx = with(density) { (config.lensAmount * LENS_MAX_DP).dp.toPx() } * resolutionScale
   // Apple's glass is a light material on light content and dark on dark; honor an

@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,9 +38,13 @@ import echo.music.iad1tya.BuildConfig
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.component.IconButton
+import echo.music.iad1tya.ui.component.LocalGlassEffectConfig
+import echo.music.iad1tya.ui.component.FxLiquidRatingBar
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.component.fxGlassCard
+import echo.music.iad1tya.ui.component.fxLiquidAppear
+import echo.music.iad1tya.ui.component.fxPressBounce
 import echo.music.iad1tya.ui.utils.backToMain
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,9 +55,10 @@ fun AboutScreen(
   onBack: (() -> Unit)? = null,
   highlightKey: String? = null,
 ) {
+  val glassConfig = LocalGlassEffectConfig.current
   Scaffold(
     modifier = Modifier.fillMaxSize(),
-    containerColor = MaterialTheme.colorScheme.surface,
+    containerColor = Color.Transparent,
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
     topBar = {
       TopAppBar(
@@ -74,8 +81,16 @@ fun AboutScreen(
         windowInsets = TopAppBarDefaults.windowInsets,
         colors =
           TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent,
+          ),
+        modifier =
+          Modifier.fxGlassCard(
+            shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+            enabled = true,
+            tintColor = glassConfig.surfaceTintColor,
+            surfaceAlpha = 0.24f,
+            borderAlpha = 0.28f,
           ),
         scrollBehavior = scrollBehavior,
       )
@@ -106,8 +121,16 @@ fun AboutScreen(
       item {
         Surface(
           shape = RoundedCornerShape(20.dp),
-          color = MaterialTheme.colorScheme.surfaceContainerLow,
-          modifier = Modifier.fillMaxWidth(),
+          color = Color.Transparent,
+          modifier =
+            Modifier.fillMaxWidth()
+              .fxGlassCard(
+                shape = RoundedCornerShape(20.dp),
+                enabled = true,
+                tintColor = glassConfig.surfaceTintColor,
+                surfaceAlpha = 0.26f,
+                borderAlpha = 0.34f,
+              ),
         ) {
           Column(
             modifier = Modifier.padding(18.dp),
@@ -126,6 +149,45 @@ fun AboutScreen(
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
+        }
+      }
+
+      item {
+        val context = LocalContext.current
+        val prefs = remember { context.getSharedPreferences("fx_prefs", android.content.Context.MODE_PRIVATE) }
+        var appRating by remember { mutableFloatStateOf(prefs.getFloat("fx_app_rating", 5f)) }
+        Column(
+          modifier =
+            Modifier.fillMaxWidth()
+              .padding(vertical = 8.dp)
+              .fxGlassCard(
+                shape = RoundedCornerShape(22.dp),
+                enabled = true,
+                tintColor = glassConfig.surfaceTintColor,
+                surfaceAlpha = 0.28f,
+                borderAlpha = 0.36f,
+              )
+              .padding(16.dp),
+        ) {
+          Text(
+            text = "Rate FX Player",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Spacer(modifier = Modifier.height(6.dp))
+          Text(
+            text = "Slide across the crystal orbs to share your vibe (${"%.1f".format(appRating)} / 5.0)",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Spacer(modifier = Modifier.height(10.dp))
+          FxLiquidRatingBar(
+            rating = appRating,
+            onRatingChanged = { newRating ->
+              appRating = newRating
+              prefs.edit().putFloat("fx_app_rating", newRating).apply()
+            },
+          )
         }
       }
 
@@ -184,6 +246,7 @@ private fun AboutAppCard() {
         label = "scale",
       )
 
+    val logoGlassConfig = LocalGlassEffectConfig.current
     Box(
       modifier =
         Modifier.size(104.dp)
@@ -196,8 +259,9 @@ private fun AboutAppCard() {
           .fxGlassCard(
             shape = CircleShape,
             enabled = true,
-            surfaceAlpha = 0.22f,
-            borderAlpha = 0.48f,
+            tintColor = logoGlassConfig.surfaceTintColor,
+            surfaceAlpha = 0.26f,
+            borderAlpha = 0.42f,
           )
           .clickable(
             interactionSource = interactionSource,

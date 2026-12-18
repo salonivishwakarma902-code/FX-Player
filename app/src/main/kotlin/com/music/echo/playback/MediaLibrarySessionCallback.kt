@@ -208,6 +208,13 @@ constructor(
    * documents as non-authoritative string comparisons an unverified controller could satisfy by
    * merely reporting one of these package names.
    */
+  override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+    if (controller.packageName in trustedAutomotivePackages) {
+      echo.music.iad1tya.playback.mix.MixDiagLog.log("car", "Android Auto disconnected (${controller.packageName})")
+    }
+    super.onDisconnected(session, controller)
+  }
+
   private fun isVerifiedAutomotiveController(controller: MediaSession.ControllerInfo): Boolean {
     val claimedPackage = controller.packageName
     if (claimedPackage !in trustedAutomotivePackages) return false
@@ -255,6 +262,9 @@ constructor(
     controller: MediaSession.ControllerInfo,
   ): MediaSession.ConnectionResult {
     val connectionResult = super.onConnect(session, controller)
+    if (isVerifiedAutomotiveController(controller)) {
+      echo.music.iad1tya.playback.mix.MixDiagLog.log("car", "Android Auto connected (${controller.packageName})")
+    }
     val availableSessionCommands =
       if (isAuthorizedController(session, controller)) {
         connectionResult.availableSessionCommands
@@ -1111,7 +1121,7 @@ constructor(
   }
 
   /**
-   * The request without "… on Echo Music": the assistant can leave the app's name, and the short
+   * The request without "… on FX Player": the assistant can leave the app's name, and the short
    * word before it, in the text it passes. The name is the app's own label, so this needs no word
    * list; the word before it is dropped only when it is short, as prepositions are.
    */

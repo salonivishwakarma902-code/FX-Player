@@ -162,7 +162,7 @@ fun LocalPlaylistMenu(
         onClick = {
           val shareText =
             if (isYouTubePlaylist) {
-              "https://music.youtube.com/playlist?list=${playlist.playlist.browseId}"
+              "https://share.fxplayer.app/playlist?list=${playlist.playlist.browseId}"
             } else {
               songs.joinToString("\n") { it.song.song.title }
             }

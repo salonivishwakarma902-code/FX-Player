@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -143,15 +142,13 @@ import echo.music.iad1tya.constants.AiRecommendationsKey
 import echo.music.iad1tya.constants.AlbumArtThemeRecoloringKey
 import echo.music.iad1tya.constants.AppBarHeight
 import echo.music.iad1tya.constants.AppLanguageKey
+import echo.music.iad1tya.constants.CollapseNavBarOnScrollKey
 import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.DefaultOpenTabKey
 import echo.music.iad1tya.constants.DisableScreenshotKey
 import echo.music.iad1tya.constants.EnableHighRefreshRateKey
 import echo.music.iad1tya.constants.FloatingToolbarBottomPadding
 import echo.music.iad1tya.constants.FloatingToolbarHorizontalPadding
-import echo.music.iad1tya.constants.IsMonochromeThemeKey
-import echo.music.iad1tya.constants.LastAiRecommendationUpdateDayKey
-import echo.music.iad1tya.constants.LiquidGlassBlurRadiusKey
 import echo.music.iad1tya.constants.FxCardGlassEnabledKey
 import echo.music.iad1tya.constants.FxCustomBgBlurKey
 import echo.music.iad1tya.constants.FxCustomBgDimKey
@@ -162,6 +159,9 @@ import echo.music.iad1tya.constants.FxRgbBeatIntensityKey
 import echo.music.iad1tya.constants.FxRgbBeatSyncEnabledKey
 import echo.music.iad1tya.constants.FxSmoothAnimationsEnabledKey
 import echo.music.iad1tya.constants.FxStartupSoundEnabledKey
+import echo.music.iad1tya.constants.IsMonochromeThemeKey
+import echo.music.iad1tya.constants.LastAiRecommendationUpdateDayKey
+import echo.music.iad1tya.constants.LiquidGlassBlurRadiusKey
 import echo.music.iad1tya.constants.LiquidGlassChromaticAberrationKey
 import echo.music.iad1tya.constants.LiquidGlassDepthEffectKey
 import echo.music.iad1tya.constants.LiquidGlassGlobalEnabledKey
@@ -202,14 +202,25 @@ import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.DownloadUtil
 import echo.music.iad1tya.playback.MusicService
 import echo.music.iad1tya.playback.MusicService.MusicBinder
+import echo.music.iad1tya.auth.FxGoogleAuth
 import echo.music.iad1tya.playback.PlayerConnection
 import echo.music.iad1tya.playback.queues.ListQueue
 import echo.music.iad1tya.playback.queues.YouTubeQueue
+import echo.music.iad1tya.security.FxAppLockVault
+import echo.music.iad1tya.security.FxLocalCacheVault
 import echo.music.iad1tya.ui.component.*
 import echo.music.iad1tya.ui.component.AppFloatingNavBar
+import echo.music.iad1tya.ui.component.FxCustomWallpaperLayer
+import echo.music.iad1tya.ui.component.FxCustomWallpaperStore
+import echo.music.iad1tya.ui.component.FxFaceIdLockOverlay
+import echo.music.iad1tya.ui.component.FxLiquidSplashOverlay
+import echo.music.iad1tya.ui.component.FxOtpFusionCard
+import echo.music.iad1tya.ui.component.FxPerformanceMode
 import echo.music.iad1tya.ui.component.GlassEffectConfig
 import echo.music.iad1tya.ui.component.LocalAppBackdrop
+import echo.music.iad1tya.ui.component.LocalBackgroundBackdrop
 import echo.music.iad1tya.ui.component.LocalGlassEffectConfig
+import echo.music.iad1tya.ui.component.isLowRam4GbDevice
 import echo.music.iad1tya.ui.component.RingtoneProgressDialog
 import echo.music.iad1tya.ui.component.RingtoneTrimmerDialog
 import echo.music.iad1tya.ui.component.backdrop.backdrops.layerBackdrop
@@ -218,6 +229,7 @@ import echo.music.iad1tya.ui.component.floatingtabbar.rememberFloatingTabBarScro
 import echo.music.iad1tya.ui.component.shimmer.getShimmerTheme
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
 import echo.music.iad1tya.ui.player.BottomSheetPlayer
+import echo.music.iad1tya.ui.screens.FxGoogleLoginScreen
 import echo.music.iad1tya.ui.screens.Screens
 import echo.music.iad1tya.ui.screens.SettingDialoge
 import echo.music.iad1tya.ui.screens.WelcomeDialog
@@ -227,8 +239,12 @@ import echo.music.iad1tya.ui.screens.settings.NavigationTab
 import echo.music.iad1tya.ui.screens.settings.RingtoneViewModel
 import echo.music.iad1tya.ui.theme.ColorSaver
 import echo.music.iad1tya.ui.theme.DefaultThemeColor
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.echomusicTheme
 import echo.music.iad1tya.ui.theme.extractThemeColor
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.appBarScrollBehavior
 import echo.music.iad1tya.ui.utils.resetHeightOffset
 import echo.music.iad1tya.utils.SyncUtils
@@ -426,7 +442,7 @@ class MainActivity : ComponentActivity() {
     }
 
     if (java.io.File(filesDir, "clear_export_state").exists()) {
-      lifecycleScope.launch {
+      lifecycleScope.launch(Dispatchers.IO) {
         dataStore.edit { preferences ->
           preferences.remove(echo.music.iad1tya.constants.ExportingSongIdsKey)
           preferences.remove(echo.music.iad1tya.constants.ExportedSongIdsKey)
@@ -436,18 +452,7 @@ class MainActivity : ComponentActivity() {
       }
     }
 
-    lifecycleScope.launch {
-      val aiRecommendationsEnabled =
-        dataStore.data.map { it[AiRecommendationsKey] ?: false }.first()
-      if (aiRecommendationsEnabled) {
-        val lastUpdate = dataStore.data.map { it[LastAiRecommendationUpdateDayKey] ?: 0L }.first()
-        val currentDay = System.currentTimeMillis() / (1000 * 60 * 60 * 24)
-        if (lastUpdate != currentDay) {
-          dataStore.edit { it[LastAiRecommendationUpdateDayKey] = currentDay }
-          AiRecommendationHelper.generateRecommendations(this@MainActivity)
-        }
-      }
-
+    lifecycleScope.launch(Dispatchers.IO) {
       dataStore.data
         .map {
           (try {
@@ -457,19 +462,21 @@ class MainActivity : ComponentActivity() {
           }) ?: false
         }
         .distinctUntilChanged()
-        .collectLatest {
-          if (it) {
-            window.setFlags(
-              WindowManager.LayoutParams.FLAG_SECURE,
-              WindowManager.LayoutParams.FLAG_SECURE,
-            )
-          } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        .collectLatest { secure ->
+          withContext(Dispatchers.Main) {
+            if (secure) {
+              window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE,
+              )
+            } else {
+              window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
           }
         }
     }
 
-    lifecycleScope.launch {
+    lifecycleScope.launch(Dispatchers.IO) {
       val aiRecommendationsEnabled =
         dataStore.data.map { it[AiRecommendationsKey] ?: false }.first()
       if (aiRecommendationsEnabled) {
@@ -546,8 +553,28 @@ class MainActivity : ComponentActivity() {
         ?: remember { mutableStateOf(false) }
     val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
     val context = LocalContext.current
-    remember(context) { echo.music.iad1tya.auth.FxGoogleAuth.initialize(context) }
-    val fxUser by echo.music.iad1tya.auth.FxGoogleAuth.currentUser.collectAsState()
+    remember(context) {
+      FxGoogleAuth.initialize(context)
+      FxAppLockVault.refreshLockOnStart(context)
+    }
+    val fxUser by FxGoogleAuth.currentUser.collectAsState()
+    val fxLoginSkipped by FxGoogleAuth.isSkipped.collectAsState()
+    val isAppLocked by FxAppLockVault.isLocked.collectAsState()
+    var wasLoggedOut by rememberSaveable { androidx.compose.runtime.mutableStateOf(fxUser == null) }
+    var otpVerifiedThisSession by rememberSaveable {
+      androidx.compose.runtime.mutableStateOf(fxUser != null)
+    }
+    LaunchedEffect(fxUser) {
+      if (fxUser == null) {
+        wasLoggedOut = true
+        otpVerifiedThisSession = false
+      } else if (wasLoggedOut) {
+        otpVerifiedThisSession = false
+      }
+    }
+    LaunchedEffect(Unit) {
+      FxLocalCacheVault.enforce20MbLimit(context)
+    }
     var showUpdateDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var availableUpdateVersion by remember { androidx.compose.runtime.mutableStateOf("") }
     var availableUpdateChangelog by remember {
@@ -577,9 +604,113 @@ class MainActivity : ComponentActivity() {
           preferences[echo.music.iad1tya.constants.ForceOpusKey] = true
           preferences[echo.music.iad1tya.constants.EnableCronetKey] = true
         }
-        echo.music.iad1tya.echomusic.updater.saveLastSeenChangelogVersion(context, currentVersion)
       }
-      saveUpdateAvailableState(context, false)
+
+      if (lastSeenVersion.isEmpty()) {
+        // Fresh install, not an update — nothing "new" to show, so mark this
+        // version seen right away rather than waiting on a dialog dismissal.
+        echo.music.iad1tya.echomusic.updater.saveLastSeenChangelogVersion(context, currentVersion)
+      } else if (lastSeenVersion != currentVersion) {
+        // Only mark the version seen once its changelog is actually shown (see
+        // onDismiss below) — if the fetch fails here, retry on the next launch
+        // instead of losing that version's release notes forever.
+        whatsNewInfo = echo.music.iad1tya.echomusic.updater.fetchChangelogForVersion(currentVersion)
+      }
+    }
+
+    LaunchedEffect(Unit) {
+      val prefs = context.dataStore.data.first()
+
+      if (getAutoUpdateCheckSetting(context)) {
+
+        delay(2000L)
+        checkForUpdate(
+          context = context,
+          onSuccess = { latestVersion, isAvailable, changelog, _, _, description, _, _ ->
+            val currentVersion = BuildConfig.VERSION_NAME
+            Log.d(
+              "UpdateCheck",
+              "Startup check success. Latest: $latestVersion, Current: $currentVersion, isAvailable: $isAvailable",
+            )
+            saveUpdateAvailableState(context, isAvailable)
+
+            if (isAvailable) {
+              availableUpdateVersion = latestVersion
+              availableUpdateChangelog = changelog
+              availableUpdateDescription = description
+              showUpdateDialog = true
+            }
+
+            if (isAvailable && getUpdateNotificationsSetting(context)) {
+              Log.d("UpdateCheck", "Posting update notification for $latestVersion")
+              UpdateNotificationHelper.showUpdateNotification(context, latestVersion)
+            }
+          },
+          onError = { Log.e("UpdateCheck", "Startup check failed") },
+        )
+      }
+    }
+
+    val HasShownBirthdayNotificationKey = remember {
+      androidx.datastore.preferences.core.booleanPreferencesKey("has_shown_birthday_notification")
+    }
+    LaunchedEffect(Unit) {
+      val today = java.time.LocalDate.now()
+      if (today.month == java.time.Month.OCTOBER && today.dayOfMonth == 14) {
+        val prefs = context.dataStore.data.first()
+        val hasShown = prefs[HasShownBirthdayNotificationKey] ?: false
+        if (!hasShown) {
+          if (
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ||
+              androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+              ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+          ) {
+
+            val channelId = "birthday_channel"
+            val notificationManager =
+              context.getSystemService(android.app.NotificationManager::class.java)
+
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+              val channel =
+                android.app.NotificationChannel(
+                  channelId,
+                  "Birthday",
+                  android.app.NotificationManager.IMPORTANCE_HIGH,
+                )
+              notificationManager.createNotificationChannel(channel)
+            }
+
+            val bitmap =
+              android.graphics.BitmapFactory.decodeResource(
+                context.resources,
+                R.drawable.birthday_image,
+              )
+
+            val notification =
+              androidx.core.app.NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.drawable.echomusicnotification) // Use correct transparent echo icon
+                .setContentTitle("Happy Birthday Aditya!")
+                .setContentText("Today is the developer's birthday!")
+                .setLargeIcon(bitmap)
+                .setStyle(
+                  androidx.core.app.NotificationCompat.BigPictureStyle()
+                    .bigPicture(bitmap)
+                    .bigLargeIcon(null as android.graphics.Bitmap?),
+                )
+                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .build()
+
+            notificationManager.notify(1014, notification)
+
+            context.dataStore.edit { preferences ->
+              preferences[HasShownBirthdayNotificationKey] = true
+            }
+          }
+        }
+      }
     }
 
     LaunchedEffect(enableHighRefreshRate) {
@@ -620,7 +751,11 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(useDarkTheme) { setSystemBarAppearance(useDarkTheme) }
 
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-    val pureBlack = remember(pureBlackEnabled, useDarkTheme) { pureBlackEnabled && useDarkTheme }
+    val isNothingTheme by rememberPreference(IsNothingThemeKey, defaultValue = false)
+    val pureBlack =
+      remember(pureBlackEnabled, useDarkTheme, isNothingTheme) {
+        (pureBlackEnabled || isNothingTheme) && useDarkTheme
+      }
     val isMonochrome by rememberPreference(IsMonochromeThemeKey, defaultValue = false)
 
     val (selectedThemeColorInt) =
@@ -635,9 +770,15 @@ class MainActivity : ComponentActivity() {
       enableAlbumArtThemeRecoloring,
       isEffectivelyPlaying,
       selectedThemeColor,
+      isNothingTheme,
     ) {
       val connection = playerConnection
-      if (!enableAlbumArtThemeRecoloring || !isEffectivelyPlaying || connection == null) {
+      if (
+        isNothingTheme ||
+          !enableAlbumArtThemeRecoloring ||
+          !isEffectivelyPlaying ||
+          connection == null
+      ) {
         themeColor = selectedThemeColor
         return@LaunchedEffect
       }
@@ -677,11 +818,12 @@ class MainActivity : ComponentActivity() {
       darkTheme = useDarkTheme,
       pureBlack = pureBlack,
       isMonochrome = isMonochrome,
+      isNothingTheme = isNothingTheme,
       themeColor = themeColor,
     ) {
       val hapticHelper = rememberHapticHelper()
       val (fxStartupSoundEnabled) = rememberPreference(FxStartupSoundEnabledKey, defaultValue = true)
-      var fxSplashDone by rememberSaveable { mutableStateOf(false) }
+      var fxSplashDone by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
 
       Box(modifier = Modifier.fillMaxSize()) {
       if (showUpdateDialog) {
@@ -706,13 +848,46 @@ class MainActivity : ComponentActivity() {
           )
         }
       }
-      if (fxUser == null) {
-        echo.music.iad1tya.ui.screens.FxGoogleLoginScreen()
+      val nothingTokens = MaterialTheme.nothing
+      if (fxUser == null && !fxLoginSkipped) {
+        FxGoogleLoginScreen()
+      } else if (fxUser != null && wasLoggedOut && !otpVerifiedThisSession) {
+        val (otpBgPath) = rememberPreference(FxCustomBgPathKey, defaultValue = "")
+        val (otpBgBlur) = rememberPreference(FxCustomBgBlurKey, defaultValue = 24f)
+        val (otpBgDim) = rememberPreference(FxCustomBgDimKey, defaultValue = 0.62f)
+        val otpLowRam = remember(context) { isLowRam4GbDevice(context) }
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        ) {
+          FxCustomWallpaperLayer(
+            bgPath = otpBgPath,
+            blurDp = otpBgBlur,
+            dimAlpha = otpBgDim.coerceAtMost(0.45f),
+            isDark = useDarkTheme,
+            is4GbLowRam = otpLowRam,
+          )
+          FxOtpFusionCard(
+            title = "Welcome ${fxUser?.displayName?.ifBlank { "Creator" } ?: "Creator"}",
+            subtitle = "Auto-verifying session handshake...",
+            onVerified = {
+              otpVerifiedThisSession = true
+              wasLoggedOut = false
+            },
+            modifier = Modifier.padding(horizontal = 24.dp),
+          )
+        }
       } else {
       BoxWithConstraints(
         modifier =
           Modifier.fillMaxSize()
-            .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+            .background(
+              when {
+                isNothingTheme -> nothingTokens.canvas
+                pureBlack -> Color.Black
+                else -> MaterialTheme.colorScheme.surface
+              },
+            )
             .pointerInput(hapticHelper) {
               if (hapticHelper.masterEnabled && hapticHelper.clickEnabled) {
                 awaitPointerEventScope {
@@ -853,10 +1028,13 @@ class MainActivity : ComponentActivity() {
           )
 
         val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = true)
+        val (collapseNavBarOnScroll) =
+          rememberPreference(CollapseNavBarOnScrollKey, defaultValue = true)
         val floatingNavBarScrollConnection =
-          rememberFloatingTabBarScrollConnection(scrollThreshold = 20.dp)
+          rememberFloatingTabBarScrollConnection(scrollThreshold = 40.dp)
         val isDefaultNavCollapsed =
-          !useFloatingNavBar &&
+          collapseNavBarOnScroll &&
+            !useFloatingNavBar &&
             !showRail &&
             shouldShowNavigationBar &&
             floatingNavBarScrollConnection.isInline
@@ -878,10 +1056,9 @@ class MainActivity : ComponentActivity() {
             expandedBound = maxHeight,
             collapsedBoundAnimationSpec =
               if (!useFloatingNavBar && !showRail && shouldShowNavigationBar) {
-                androidx.compose.animation.core.tween(
-                  durationMillis = 220,
-                  delayMillis = if (isDefaultNavCollapsed) 25 else 0,
-                  easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                androidx.compose.animation.core.spring(
+                  stiffness = 500f,
+                  dampingRatio = 0.9f,
                 )
               } else {
                 NavigationBarAnimationSpec
@@ -1062,9 +1239,7 @@ class MainActivity : ComponentActivity() {
           val prefs = context.dataStore.data.first()
           val lastOpened = prefs[echo.music.iad1tya.constants.LastOpenedVersionCodeKey] ?: -1
           if (lastOpened < BuildConfig.VERSION_CODE) {
-            context.dataStore.edit {
-              it[echo.music.iad1tya.constants.LastOpenedVersionCodeKey] = BuildConfig.VERSION_CODE
-            }
+            showWelcomeDialog = true
           }
         }
 
@@ -1129,25 +1304,30 @@ class MainActivity : ComponentActivity() {
         val showHistoryButton =
           remember(pauseListenHistory, eventCount) { !(pauseListenHistory && eventCount == 0) }
 
-        val baseBg = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+        val baseBg =
+          when {
+            isNothingTheme -> nothingTokens.canvas
+            pureBlack -> Color.Black
+            else -> MaterialTheme.colorScheme.surfaceContainer
+          }
 
         val (liquidGlassGlobalEnabled) =
-          rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = true)
-        val (liquidGlassVibrancy) = rememberPreference(LiquidGlassVibrancyKey, defaultValue = 1.25f)
+          rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = false)
+        val (liquidGlassVibrancy) = rememberPreference(LiquidGlassVibrancyKey, defaultValue = 1.20f)
         val (liquidGlassBlurRadius) =
-          rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 10f)
+          rememberPreference(LiquidGlassBlurRadiusKey, defaultValue = 0f)
         val (liquidGlassLensHeight) =
-          rememberPreference(LiquidGlassLensHeightKey, defaultValue = 0.48f)
+          rememberPreference(LiquidGlassLensHeightKey, defaultValue = 0.50f)
         val (liquidGlassLensAmount) =
-          rememberPreference(LiquidGlassLensAmountKey, defaultValue = 0.52f)
+          rememberPreference(LiquidGlassLensAmountKey, defaultValue = 0.80f)
         val (liquidGlassChromaticAberration) =
           rememberPreference(LiquidGlassChromaticAberrationKey, defaultValue = true)
         val (liquidGlassDepthEffect) =
           rememberPreference(LiquidGlassDepthEffectKey, defaultValue = true)
         val (liquidGlassSurfaceTintColorInt) =
-          rememberPreference(LiquidGlassSurfaceTintColorKey, defaultValue = 0xFFDDF3FF.toInt())
+          rememberPreference(LiquidGlassSurfaceTintColorKey, defaultValue = 0)
         val (liquidGlassSurfaceOpacity) =
-          rememberPreference(LiquidGlassSurfaceOpacityKey, defaultValue = 0.24f)
+          rememberPreference(LiquidGlassSurfaceOpacityKey, defaultValue = 0.18f)
         val (liquidGlassTextColorInt) =
           rememberPreference(LiquidGlassTextColorKey, defaultValue = 0)
         val (liquidGlassPlayerEnabled) =
@@ -1156,28 +1336,26 @@ class MainActivity : ComponentActivity() {
           rememberPreference(LiquidGlassMiniPlayerEnabledKey, defaultValue = true)
         val (liquidGlassNavBarEnabled) =
           rememberPreference(LiquidGlassNavBarEnabledKey, defaultValue = true)
+        val (fxCustomBgPath) = rememberPreference(FxCustomBgPathKey, defaultValue = "")
+        val (fxCustomBgBlur) = rememberPreference(FxCustomBgBlurKey, defaultValue = 24f)
+        val (fxCustomBgDim) = rememberPreference(FxCustomBgDimKey, defaultValue = 0.62f)
         val (fxPerformanceModeKey) =
-          rememberPreference(FxPerformanceModeKey, defaultValue = FxPerformanceMode.AUTO.key)
-        val (fxCustomBgPath) =
-          rememberPreference(FxCustomBgPathKey, defaultValue = "")
-        val (fxCustomBgBlur) =
-          rememberPreference(FxCustomBgBlurKey, defaultValue = 6f)
-        val (fxCustomBgDim) =
-          rememberPreference(FxCustomBgDimKey, defaultValue = 0.38f)
+          rememberPreference(FxPerformanceModeKey, defaultValue = "AUTO")
+        val (fxSmoothAnimationsEnabled) =
+          rememberPreference(FxSmoothAnimationsEnabledKey, defaultValue = true)
         val (fxRgbBeatSyncEnabled) =
           rememberPreference(FxRgbBeatSyncEnabledKey, defaultValue = true)
         val (fxRgbBeatIntensity) =
-          rememberPreference(FxRgbBeatIntensityKey, defaultValue = 0.85f)
-        val (fxSmoothAnimationsEnabled) =
-          rememberPreference(FxSmoothAnimationsEnabledKey, defaultValue = true)
+          rememberPreference(FxRgbBeatIntensityKey, defaultValue = 1.0f)
         val (fxCardGlassEnabled) =
           rememberPreference(FxCardGlassEnabledKey, defaultValue = true)
         val (fxGlobalCornerRadius) =
-          rememberPreference(FxGlobalCornerRadiusKey, defaultValue = 24f)
+          rememberPreference(FxGlobalCornerRadiusKey, defaultValue = 28f)
         val is4GbLowRam = remember(context) { isLowRam4GbDevice(context) }
 
         val glassEffectConfig =
           remember(
+            isNothingTheme,
             liquidGlassGlobalEnabled,
             useFloatingNavBar,
             liquidGlassVibrancy,
@@ -1201,40 +1379,62 @@ class MainActivity : ComponentActivity() {
             fxRgbBeatIntensity,
             fxStartupSoundEnabled,
           ) {
-            GlassEffectConfig(
-              globalEnabled = liquidGlassGlobalEnabled,
-              vibrancy = liquidGlassVibrancy,
-              blurRadius = liquidGlassBlurRadius,
-              lensHeight = liquidGlassLensHeight,
-              lensAmount = liquidGlassLensAmount,
-              chromaticAberration = liquidGlassChromaticAberration,
-              depthEffect = liquidGlassDepthEffect,
-              surfaceTintColor =
-                if (liquidGlassSurfaceTintColorInt == 0) Color.Unspecified
-                else Color(liquidGlassSurfaceTintColorInt),
-              surfaceOpacity = liquidGlassSurfaceOpacity,
-              textColor =
-                if (liquidGlassTextColorInt == 0) Color.Unspecified
-                else Color(liquidGlassTextColorInt),
-              playerEnabled = liquidGlassPlayerEnabled,
-              miniPlayerEnabled = liquidGlassMiniPlayerEnabled,
-              navBarEnabled = liquidGlassNavBarEnabled,
-              cardGlassEnabled = fxCardGlassEnabled,
-              performanceMode = FxPerformanceMode.fromKey(fxPerformanceModeKey),
-              is4GbLowRamDevice = is4GbLowRam,
-              globalCornerRadiusDp = fxGlobalCornerRadius,
-              smoothAnimationsEnabled = fxSmoothAnimationsEnabled,
-              rgbBeatSyncEnabled = fxRgbBeatSyncEnabled,
-              rgbBeatIntensity = fxRgbBeatIntensity,
-              startupSoundEnabled = fxStartupSoundEnabled,
-            )
+            if (isNothingTheme) {
+              GlassEffectConfig(
+                globalEnabled = false,
+                playerEnabled = false,
+                miniPlayerEnabled = false,
+                navBarEnabled = false,
+                cardGlassEnabled = false,
+                startupSoundEnabled = fxStartupSoundEnabled,
+              )
+            } else {
+              GlassEffectConfig(
+                globalEnabled = liquidGlassGlobalEnabled,
+                vibrancy = liquidGlassVibrancy,
+                blurRadius = liquidGlassBlurRadius,
+                lensHeight = liquidGlassLensHeight,
+                lensAmount = liquidGlassLensAmount,
+                chromaticAberration = liquidGlassChromaticAberration,
+                depthEffect = liquidGlassDepthEffect,
+                surfaceTintColor =
+                  if (liquidGlassSurfaceTintColorInt == 0) Color.Unspecified
+                  else Color(liquidGlassSurfaceTintColorInt),
+                surfaceOpacity = liquidGlassSurfaceOpacity,
+                textColor =
+                  if (liquidGlassTextColorInt == 0) Color.Unspecified
+                  else Color(liquidGlassTextColorInt),
+                playerEnabled = liquidGlassPlayerEnabled,
+                miniPlayerEnabled = liquidGlassMiniPlayerEnabled,
+                navBarEnabled = liquidGlassNavBarEnabled,
+                cardGlassEnabled = fxCardGlassEnabled,
+                performanceMode = FxPerformanceMode.fromKey(fxPerformanceModeKey),
+                is4GbLowRamDevice = is4GbLowRam,
+                globalCornerRadiusDp = fxGlobalCornerRadius,
+                smoothAnimationsEnabled = fxSmoothAnimationsEnabled,
+                rgbBeatSyncEnabled = fxRgbBeatSyncEnabled,
+                rgbBeatIntensity = fxRgbBeatIntensity,
+                startupSoundEnabled = fxStartupSoundEnabled,
+              )
+            }
           }
 
+        val fxWallpaperVersion by FxCustomWallpaperStore.versionFlow.collectAsState()
         val hasFxCustomBg =
-          remember(fxCustomBgPath) { fxCustomBgPath.isNotBlank() && java.io.File(fxCustomBgPath).exists() }
+          remember(fxCustomBgPath, fxWallpaperVersion) {
+            fxCustomBgPath.isNotBlank() && java.io.File(fxCustomBgPath).exists()
+          }
+        val useFxDarkBlurBackdrop = !isNothingTheme && (hasFxCustomBg || useDarkTheme)
+
+        val bgBackdrop = rememberLayerBackdrop {
+          if (!useFxDarkBlurBackdrop) {
+            drawRect(baseBg)
+          }
+          drawContent()
+        }
 
         val appBackdrop = rememberLayerBackdrop {
-          if (!hasFxCustomBg) {
+          if (!useFxDarkBlurBackdrop) {
             drawRect(baseBg)
           }
           drawContent()
@@ -1278,10 +1478,15 @@ class MainActivity : ComponentActivity() {
           LocalHapticFeedback provides customHapticFeedback,
           LocalGlassEffectConfig provides glassEffectConfig,
           LocalAppBackdrop provides appBackdrop,
+          LocalBackgroundBackdrop provides bgBackdrop,
           LocalRingtoneViewModel provides ringtoneViewModel,
           LocalDatabase provides database,
           LocalContentColor provides
-            if (pureBlack) Color.White else contentColorFor(MaterialTheme.colorScheme.surface),
+            when {
+              isNothingTheme -> nothingTokens.textPrimary
+              pureBlack -> Color.White
+              else -> contentColorFor(MaterialTheme.colorScheme.surface)
+            },
           LocalPlayerConnection provides playerConnection,
           LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
           LocalDownloadUtil provides downloadUtil,
@@ -1290,11 +1495,34 @@ class MainActivity : ComponentActivity() {
           LocalListenTogetherManager provides listenTogetherManager,
           LocalExpandPlayer provides expandPlayer,
         ) {
-          Scaffold(
-            containerColor =
-              if (hasFxCustomBg) Color.Transparent
-              else MaterialTheme.colorScheme.background,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+          Box(Modifier.fillMaxSize()) {
+            // Single-pass ambient/custom wallpaper backdrop; attach layerBackdrop ONLY when Liquid Glass is active (0% overhead when OFF!)
+            Box(
+              Modifier.fillMaxSize()
+                .then(
+                  if (glassEffectConfig.globalEnabled && !isNothingTheme) {
+                    Modifier.layerBackdrop(bgBackdrop)
+                  } else {
+                    Modifier
+                  },
+                ),
+            ) {
+              if (useFxDarkBlurBackdrop) {
+                FxCustomWallpaperLayer(
+                  bgPath = fxCustomBgPath,
+                  blurDp = fxCustomBgBlur,
+                  dimAlpha = fxCustomBgDim,
+                  isDark = useDarkTheme,
+                  is4GbLowRam = is4GbLowRam,
+                )
+              } else {
+                Box(Modifier.fillMaxSize().background(baseBg))
+              }
+            }
+            Scaffold(
+              containerColor =
+                if (useFxDarkBlurBackdrop && !isNothingTheme) Color.Transparent else baseBg,
+              snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
               AnimatedVisibility(
                 visible = shouldShowTopBar,
@@ -1304,14 +1532,31 @@ class MainActivity : ComponentActivity() {
                 Row {
                   TopAppBar(
                     title = {
-                      Text(
-                        text = currentTitle,
-                        style =
-                          MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
-                          ),
-                      )
+                      if (isNothingTheme) {
+                        Row(
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement =
+                            androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                        ) {
+                          Box(
+                            modifier = Modifier.size(7.dp).clip(CircleShape).background(NothingRed),
+                          )
+                          Text(
+                            text = currentTitle.uppercase(),
+                            style = NothingTextStyles.screenTitle,
+                            color = nothingTokens.textPrimary,
+                          )
+                        }
+                      } else {
+                        Text(
+                          text = currentTitle,
+                          style =
+                            MaterialTheme.typography.titleLarge.copy(
+                              fontWeight = FontWeight.Bold,
+                              fontSize = 24.sp,
+                            ),
+                        )
+                      }
                     },
                     actions = {
                       if (showHistoryButton) {
@@ -1367,32 +1612,42 @@ class MainActivity : ComponentActivity() {
                           modifier = Modifier.size(34.dp),
                           contentAlignment = Alignment.Center,
                         ) {
-                          // Light Red Story / Wrapped Ring with slight gentle animation
-                          Box(
-                            modifier =
-                              Modifier.fillMaxSize()
-                                .rotate(profileRingAngle)
-                                .border(
-                                  width = 2.dp,
-                                  brush =
-                                    Brush.sweepGradient(
-                                      listOf(
-                                        Color(0xFFFF5252).copy(alpha = profileRingAlpha),
-                                        Color(0xFFFF7A8A).copy(alpha = profileRingAlpha * 0.85f),
-                                        Color(0xFFFF8E9E).copy(alpha = profileRingAlpha),
-                                        Color(0xFFFF6B6B).copy(alpha = profileRingAlpha * 0.9f),
-                                        Color(0xFFFF5252).copy(alpha = profileRingAlpha),
+                          if (isNothingTheme) {
+                            Box(
+                              modifier =
+                                Modifier.fillMaxSize()
+                                  .border(
+                                    width = 1.dp,
+                                    color = nothingTokens.border,
+                                    shape = CircleShape,
+                                  ),
+                            )
+                          } else {
+                            // Light Red Story / Wrapped Ring with slight gentle animation
+                            Box(
+                              modifier =
+                                Modifier.fillMaxSize()
+                                  .rotate(profileRingAngle)
+                                  .border(
+                                    width = 2.dp,
+                                    brush =
+                                      Brush.sweepGradient(
+                                        listOf(
+                                          Color(0xFFFF5252).copy(alpha = profileRingAlpha),
+                                          Color(0xFFFF7A8A).copy(alpha = profileRingAlpha * 0.85f),
+                                          Color(0xFFFF8E9E).copy(alpha = profileRingAlpha),
+                                          Color(0xFFFF6B6B).copy(alpha = profileRingAlpha * 0.9f),
+                                          Color(0xFFFF5252).copy(alpha = profileRingAlpha),
+                                        ),
                                       ),
-                                    ),
-                                  shape = CircleShape,
-                                ),
-                          )
-                          val topBarAvatarUrl = fxUser?.photoUrl ?: accountImageUrl
-                          if (topBarAvatarUrl != null) {
+                                    shape = CircleShape,
+                                  ),
+                            )
+                          }
+                          if (accountImageUrl != null) {
                             AsyncImage(
-                              model = topBarAvatarUrl,
+                              model = accountImageUrl,
                               contentDescription = stringResource(R.string.account),
-                              contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                               modifier = Modifier.size(24.dp).clip(CircleShape),
                             )
                           } else {
@@ -1410,11 +1665,11 @@ class MainActivity : ComponentActivity() {
                     colors =
                       TopAppBarDefaults.topAppBarColors(
                         containerColor =
-                          if (hasFxCustomBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
-                          else MaterialTheme.colorScheme.surface,
+                          if (isNothingTheme) nothingTokens.canvas
+                          else Color.Transparent,
                         scrolledContainerColor =
-                          if (hasFxCustomBg) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
-                          else MaterialTheme.colorScheme.surfaceContainer,
+                          if (isNothingTheme) nothingTokens.canvas
+                          else Color.Transparent,
                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                         actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1553,7 +1808,20 @@ class MainActivity : ComponentActivity() {
                             },
                           )
                           .height(navSlideDistance)
-                          .offset(y = navOffsetY),
+                          .graphicsLayer {
+                            val slidePx = navSlideDistance.toPx()
+                            val navBarHeightPx = navigationBarHeight.toPx()
+                            translationY =
+                              if (navBarHeightPx == 0f) {
+                                slidePx
+                              } else {
+                                val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                val slideOffset = slidePx * progress
+                                val hideOffset =
+                                  slidePx * (1f - navBarHeightPx / NavigationBarHeight.toPx())
+                                slideOffset + hideOffset
+                              }
+                          },
                     ) {
                       FloatingNavigationToolbar(
                         items = navigationItems,
@@ -1735,16 +2003,7 @@ class MainActivity : ComponentActivity() {
                   aiHubContentDescription = stringResource(R.string.ai_lyrics_translation),
                 )
               }
-              Box(Modifier.weight(1f).layerBackdrop(appBackdrop)) {
-                if (hasFxCustomBg) {
-                  FxCustomWallpaperLayer(
-                    bgPath = fxCustomBgPath,
-                    blurDp = fxCustomBgBlur,
-                    dimAlpha = fxCustomBgDim,
-                    isDark = useDarkTheme,
-                    is4GbLowRam = is4GbLowRam,
-                  )
-                }
+              Box(Modifier.weight(1f)) {
                 NavHost(
                   navController = navController,
                   startDestination =
@@ -1821,7 +2080,25 @@ class MainActivity : ComponentActivity() {
                         it / 8
                       } + fadeOut(tween(400, easing = EmphasizedEasing))
                   },
-                  modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                  modifier =
+                    Modifier.then(
+                        if (
+                          glassEffectConfig.isEnabledFor(
+                            echo.music.iad1tya.ui.component.GlassComponent.NAV_BAR,
+                          ) ||
+                            glassEffectConfig.isEnabledFor(
+                              echo.music.iad1tya.ui.component.GlassComponent.MINI_PLAYER,
+                            ) ||
+                            glassEffectConfig.isEnabledFor(
+                              echo.music.iad1tya.ui.component.GlassComponent.PLAYER,
+                            )
+                        ) {
+                          Modifier.layerBackdrop(appBackdrop)
+                        } else {
+                          Modifier
+                        },
+                      )
+                      .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
                 ) {
                   navigationBuilder(
                     navController = navController,
@@ -1962,8 +2239,80 @@ class MainActivity : ComponentActivity() {
               homeViewModel = homeViewModel,
             )
           }
+
+          if (showWelcomeDialog) {
+            WelcomeDialog(
+              onDismissRequest = {
+                showWelcomeDialog = false
+                coroutineScope.launch {
+                  context.dataStore.edit {
+                    it[echo.music.iad1tya.constants.LastOpenedVersionCodeKey] =
+                      BuildConfig.VERSION_CODE
+                  }
+                }
+              },
+            )
+          }
+
+          var showPartyBomb by remember {
+            val today = java.time.LocalDate.now()
+            mutableStateOf(today.month == java.time.Month.OCTOBER && today.dayOfMonth == 14)
+          }
+          if (showPartyBomb) {
+            val parties = remember {
+              listOf(
+                Party(
+                  speed = 30f,
+                  maxSpeed = 70f,
+                  damping = 0.9f,
+                  angle = 270,
+                  spread = 60,
+                  colors = listOf(0xfce18a, 0xff726d, 0xf4306d, 0xb48def),
+                  emitter = Emitter(duration = 300, TimeUnit.MILLISECONDS).max(300),
+                  position = Position.Relative(0.5, 1.0),
+                ),
+                Party(
+                  speed = 30f,
+                  maxSpeed = 70f,
+                  damping = 0.9f,
+                  angle = 315,
+                  spread = 45,
+                  colors = listOf(0xfce18a, 0xff726d, 0xf4306d, 0xb48def),
+                  emitter = Emitter(duration = 300, TimeUnit.MILLISECONDS).max(300),
+                  position = Position.Relative(0.0, 1.0),
+                ),
+                Party(
+                  speed = 30f,
+                  maxSpeed = 70f,
+                  damping = 0.9f,
+                  angle = 225,
+                  spread = 45,
+                  colors = listOf(0xfce18a, 0xff726d, 0xf4306d, 0xb48def),
+                  emitter = Emitter(duration = 300, TimeUnit.MILLISECONDS).max(300),
+                  position = Position.Relative(1.0, 1.0),
+                ),
+              )
+            }
+            KonfettiView(
+              modifier = Modifier.fillMaxSize(),
+              parties = parties,
+              updateListener =
+                object : OnParticleSystemUpdateListener {
+                  override fun onParticleSystemEnded(
+                    system: nl.dionsegijn.konfetti.core.PartySystem,
+                    activeSystems: Int,
+                  ) {
+                    if (activeSystems == 0) showPartyBomb = false
+                  }
+                },
+            )
+          }
+          }
         }
       }
+      }
+      if (isAppLocked && fxSplashDone) {
+        FxFaceIdLockOverlay(onUnlocked = {})
       }
       if (!fxSplashDone) {
         FxLiquidSplashOverlay(
@@ -2052,7 +2401,7 @@ class MainActivity : ComponentActivity() {
         val videoId =
           when {
             path == "watch" -> uri.getQueryParameter("v")
-            uri.host == "youtu.be" || uri.host == "share.echomusic.fun" ->
+            uri.host == "youtu.be" || uri.host == "share.fxplayer.music" || uri.host == "share.fxplayer.app" ->
               uri.pathSegments.firstOrNull()
             else -> null
           }

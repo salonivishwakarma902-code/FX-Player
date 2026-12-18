@@ -13,10 +13,12 @@ private class FossAuthDelegate : FxGoogleAuthDelegate {
   private val _currentUser = MutableStateFlow<FxAuthUser?>(null)
   private val _isLoading = MutableStateFlow(false)
   private val _errorMessage = MutableStateFlow<String?>(null)
+  private val _isSkipped = MutableStateFlow(false)
 
   override val currentUser: StateFlow<FxAuthUser?> = _currentUser.asStateFlow()
   override val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
   override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+  override val isSkipped: StateFlow<Boolean> = _isSkipped.asStateFlow()
 
   override fun initialize(context: Context) {
     if (_currentUser.value == null) {
@@ -60,6 +62,15 @@ private class FossAuthDelegate : FxGoogleAuthDelegate {
 
   override suspend fun signOut(context: Context) {
     _currentUser.value = null
+    _isSkipped.value = false
+  }
+
+  override fun skipLogin() {
+    _isSkipped.value = true
+  }
+
+  override fun resumeLoginPrompt() {
+    _isSkipped.value = false
   }
 
   override fun clearError() {

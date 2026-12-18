@@ -17,7 +17,13 @@ plugins {
   alias(libs.plugins.protobufPlugin)
 }
 
-val hasGoogleServicesConfig = file("google-services.json").exists()
+// vivo OriginOS Atomic Island only shows apps whose package name is on a list hardcoded in
+// com.vivo.musicwidgetmix. Build with -PvivoIslandPackage=<listed package> (for example
+// com.spotify.music, tested on OriginOS 7 / India) to install Echo under that package.
+val vivoIslandPackage = project.findProperty("vivoIslandPackage")?.toString()?.takeIf { it.isNotBlank() }
+
+// Apply Firebase Google Services config for FX Player builds.
+val hasGoogleServicesConfig = file("google-services.json").exists() && vivoIslandPackage == null
 
 if (hasGoogleServicesConfig) {
   apply(plugin = "com.google.gms.google-services")
@@ -30,11 +36,11 @@ android {
   ndkVersion = "28.2.13676358"
 
   defaultConfig {
-    applicationId = "com.fxplayer.music"
+    applicationId = vivoIslandPackage ?: "com.fxplayer.music"
     minSdk = 26
     targetSdk = 36
-    versionCode = 171
-    versionName = "1.4.10"
+    versionCode = 211
+    versionName = "2.1.11"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
@@ -104,6 +110,14 @@ android {
       buildConfigField("String", "ARCHITECTURE", "\"arm64\"")
       ndk { abiFilters.add("arm64-v8a") }
     }
+    create("phoneEmulator") {
+      dimension = "abi"
+      buildConfigField("String", "ARCHITECTURE", "\"phoneEmulator\"")
+      ndk {
+        abiFilters.add("arm64-v8a")
+        abiFilters.add("x86_64")
+      }
+    }
     create("armeabi") {
       dimension = "abi"
       buildConfigField("String", "ARCHITECTURE", "\"armeabi\"")
@@ -166,6 +180,8 @@ android {
       buildConfigField("String", "ARCHITECTURE", "\"release\"")
     }
     debug {
+      // The island matches the exact package name, so no suffix for vivo builds.
+      applicationIdSuffix = if (vivoIslandPackage == null) ".debug" else null
       isDebuggable = true
       signingConfig = signingConfigs.getByName("debug")
       buildConfigField("String", "ARCHITECTURE", "\"debug\"")
@@ -245,7 +261,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 dependencies {
-  implementation("nl.dionsegijn:konfetti-compose:2.0.4")
+  implementation("nl.dionsegijn:konfetti-compose:2.2.0")
 
   implementation(project(":core"))
   implementation(project(":playback"))
@@ -254,15 +270,9 @@ dependencies {
   implementation(project(":usbaudio"))
 
   // Firebase - GMS flavor only (excluded from F-Droid / FOSS builds)
-  "gmsImplementation"(platform("com.google.firebase:firebase-bom:34.19.0"))
+  "gmsImplementation"(platform("com.google.firebase:firebase-bom:35.2.0"))
   "gmsImplementation"("com.google.firebase:firebase-analytics")
   "gmsImplementation"("com.google.firebase:firebase-crashlytics")
-  "gmsImplementation"("com.google.firebase:firebase-auth")
-
-  // Android Credential Manager & Google Identity for Firebase Google Sign-In
-  "gmsImplementation"("androidx.credentials:credentials:1.3.0")
-  "gmsImplementation"("androidx.credentials:credentials-play-services-auth:1.3.0")
-  "gmsImplementation"("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
   // GMS Location Services for high-accuracy weather AI context
   "gmsImplementation"(libs.play.services.location)
@@ -296,6 +306,7 @@ dependencies {
   implementation(libs.materialKolor)
 
   implementation(libs.appcompat)
+  implementation(libs.webkit)
 
   implementation(libs.coil)
   implementation(libs.coil.network.okhttp)
@@ -315,6 +326,12 @@ dependencies {
   // Google Cast - only included in GMS flavor (not available in F-Droid/FOSS builds)
   "gmsImplementation"(libs.mediarouter)
   "gmsImplementation"(libs.cast.framework)
+  "gmsImplementation"(platform("com.google.firebase:firebase-bom:35.2.0"))
+  "gmsImplementation"("com.google.firebase:firebase-auth")
+  // Android Credential Manager & Google Identity for Firebase Google Sign-In
+  "gmsImplementation"("androidx.credentials:credentials:1.3.0")
+  "gmsImplementation"("androidx.credentials:credentials-play-services-auth:1.3.0")
+  "gmsImplementation"("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
   implementation(libs.room.runtime)
   implementation(libs.kuromoji.ipadic)
@@ -326,8 +343,8 @@ dependencies {
 
   implementation(libs.hilt)
   ksp(libs.hilt.compiler)
-  ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.21")
-  annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.21")
+  ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
+  annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
 
   implementation(project(":innertube"))
   implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.7.0")

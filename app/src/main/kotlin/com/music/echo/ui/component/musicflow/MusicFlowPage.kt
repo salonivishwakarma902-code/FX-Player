@@ -69,6 +69,7 @@ import coil3.compose.AsyncImage
 import echo.music.iad1tya.R
 import echo.music.iad1tya.lyrics.LyricsUtils.parseLyrics
 import echo.music.iad1tya.musicflow.MusicFlowItem
+import echo.music.iad1tya.ui.component.FxMagneticBookmarkButton
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost
 import echo.music.iad1tya.ui.component.shimmer.TextPlaceholder
 import echo.music.iad1tya.ui.screens.ambient.AmbientCanvasBackground
@@ -428,11 +429,15 @@ private fun ActionButtonsRow(
       enabled = lyricsAvailable,
       onClick = actions.onLyrics,
     )
-    // 3. Add to Playlist
-    FlowGlassIconButton(
-      icon = R.drawable.playlist_add,
-      label = stringResource(R.string.add_to_playlist),
-      onClick = actions.onAddToPlaylist,
+    // 3. Add to Playlist (OPTIC 08 Magnetic Bookmark)
+    var isSavedBookmark by remember { mutableStateOf(false) }
+    FxMagneticBookmarkButton(
+      isSaved = isSavedBookmark,
+      tagLabel = stringResource(R.string.add_to_playlist),
+      onClick = {
+        isSavedBookmark = true
+        actions.onAddToPlaylist()
+      },
     )
     // 4. Download
     DownloadGlassButton(

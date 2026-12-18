@@ -46,6 +46,7 @@ val DarkModeKey = stringPreferencesKey("darkMode")
 val PureBlackKey = booleanPreferencesKey("pureBlack")
 val PureBlackMiniPlayerKey = booleanPreferencesKey("pureBlackMiniPlayer")
 val IsMonochromeThemeKey = booleanPreferencesKey("is_monochrome_theme")
+val IsNothingThemeKey = booleanPreferencesKey("is_nothing_theme")
 val MiniPlayerOutlineKey = booleanPreferencesKey("miniPlayerOutline")
 val DensityScaleKey = floatPreferencesKey("density_scale_factor")
 val CustomDensityScaleKey = floatPreferencesKey("custom_density_scale_value")
@@ -98,6 +99,10 @@ val AppLanguageKey = stringPreferencesKey("appLanguage")
 val ContentLanguageKey = stringPreferencesKey("contentLanguage")
 val ContentCountryKey = stringPreferencesKey("contentCountry")
 val SuggestionRegionKey = stringPreferencesKey("suggestionRegion")
+
+// Country of the Discover charts screen; unset follows the content country
+val ChartsCountryKey = stringPreferencesKey("chartsCountry")
+
 val EnableKugouKey = booleanPreferencesKey("enableKugou")
 val FetchFasterLyricsKey = booleanPreferencesKey("fetchFasterLyrics")
 
@@ -189,16 +194,35 @@ val AudioNormalizationKey = booleanPreferencesKey("audioNormalization")
 val AutoLoadMoreKey = booleanPreferencesKey("autoLoadMore")
 val DisableLoadMoreWhenRepeatAllKey = booleanPreferencesKey("disableLoadMoreWhenRepeatAll")
 val AutoDownloadOnLikeKey = booleanPreferencesKey("autoDownloadOnLike")
+val AutoDownloadOnListenKey = booleanPreferencesKey("autoDownloadOnListen")
+val AutoDownloadLimitKey = intPreferencesKey("autoDownloadLimit")
 val SimilarContent = booleanPreferencesKey("similarContent")
 val AutoSkipNextOnErrorKey = booleanPreferencesKey("autoSkipNextOnError")
 val StopMusicOnTaskClearKey = booleanPreferencesKey("stopMusicOnTaskClear")
+val ScreenOffVolumeKeyControlsKey = booleanPreferencesKey("screenOffVolumeKeyControls")
 val ShufflePlaylistFirstKey = booleanPreferencesKey("shufflePlaylistFirst")
 val PreventDuplicateTracksInQueueKey = booleanPreferencesKey("preventDuplicateTracksInQueue")
 val CrossfadeEnabledKey = booleanPreferencesKey("crossfadeEnabled")
 val CrossfadeDurationKey = floatPreferencesKey("crossfadeDuration")
+val CrossfadeManualSkipKey = booleanPreferencesKey("crossfadeManualSkip")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
 val AutomixCrossfadeKey = booleanPreferencesKey("automixCrossfade")
 val AutomixDebugOverlayKey = booleanPreferencesKey("automixDebugOverlay")
+val CrossmixStyleKey = stringPreferencesKey("crossmixStyle")
+val CrossmixLengthKey = stringPreferencesKey("crossmixLength")
+val CrossmixStuntsKey = booleanPreferencesKey("crossmixStunts")
+/** The Mix's special exit effects (echo, tape stop, beat roll): off by default. */
+val AutomixSpecialEffectsKey = booleanPreferencesKey("automixSpecialEffects")
+
+val DspReverbPresetKey = stringPreferencesKey("dspReverbPreset")
+val DspReverbWetKey = floatPreferencesKey("dspReverbWet")
+val DspReverbRoomSizeKey = floatPreferencesKey("dspReverbRoomSize")
+val DspSpatial8dEnabledKey = booleanPreferencesKey("dspSpatial8dEnabled")
+val DspSpatial8dSpeedKey = floatPreferencesKey("dspSpatial8dSpeed")
+val DspSpatial8dDepthKey = floatPreferencesKey("dspSpatial8dDepth")
+
+val JioSaavnSourceEnabledKey = booleanPreferencesKey("jioSaavnSourceEnabled")
+val MonochromeSourceEnabledKey = booleanPreferencesKey("monochromeSourceEnabled")
 
 val MaxImageCacheSizeKey = intPreferencesKey("maxImageCacheSize")
 val MaxSongCacheSizeKey = intPreferencesKey("maxSongCacheSize")
@@ -853,6 +877,7 @@ val LiquidGlassMiniPlayerEnabledKey = booleanPreferencesKey("liquidGlassMiniPlay
 val LiquidGlassNavBarEnabledKey = booleanPreferencesKey("liquidGlassNavBarEnabled")
 
 val UseFloatingNavBarKey = booleanPreferencesKey("useFloatingNavBar")
+val CollapseNavBarOnScrollKey = booleanPreferencesKey("collapseNavBarOnScroll")
 val SavedAccountsKey = stringPreferencesKey("savedAccounts")
 val LiveBlurDensityKey = floatPreferencesKey("live_blur_density")
 
@@ -896,8 +921,9 @@ enum class RecommendationSource {
 val RecommendationSourceKey = stringPreferencesKey("recommendation_source")
 val DismissDesktopReleaseBannerKey = booleanPreferencesKey("dismissDesktopReleaseBanner")
 val LanSyncEnabledKey = booleanPreferencesKey("lanSyncEnabled")
+val ShowBestPartKey = booleanPreferencesKey("show_best_part")
 
-// FX Player Liquid Glass Studio, Custom Wallpaper, Beat RGB & 4GB RAM Tuning
+// FX Player Liquid Glass Studio, Custom Wallpaper, Beat RGB & Performance Tuning
 val FxPerformanceModeKey = stringPreferencesKey("fxPerformanceMode")
 val FxGlassPresetKey = stringPreferencesKey("fxGlassPreset")
 val FxCustomBgPathKey = stringPreferencesKey("fxCustomBgPath")
@@ -909,4 +935,5 @@ val FxStartupSoundEnabledKey = booleanPreferencesKey("fxStartupSoundEnabled")
 val FxSmoothAnimationsEnabledKey = booleanPreferencesKey("fxSmoothAnimationsEnabled")
 val FxCardGlassEnabledKey = booleanPreferencesKey("fxCardGlassEnabled")
 val FxGlobalCornerRadiusKey = floatPreferencesKey("fxGlobalCornerRadius")
-
+val FxDefaultsPresetVersionKey = intPreferencesKey("fx_defaults_preset_version")
+val VisitorDataUpdatedAtKey = androidx.datastore.preferences.core.longPreferencesKey("visitor_data_updated_at")

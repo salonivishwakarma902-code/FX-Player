@@ -38,11 +38,13 @@ private class GmsFirebaseGoogleAuthDelegate : FxGoogleAuthDelegate {
   private val _currentUser = MutableStateFlow<FxAuthUser?>(null)
   private val _isLoading = MutableStateFlow(false)
   private val _errorMessage = MutableStateFlow<String?>(null)
+  private val _isSkipped = MutableStateFlow(false)
   private var initialized = false
 
   override val currentUser: StateFlow<FxAuthUser?> = _currentUser.asStateFlow()
   override val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
   override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+  override val isSkipped: StateFlow<Boolean> = _isSkipped.asStateFlow()
 
   private val authListener =
     FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -150,7 +152,13 @@ private class GmsFirebaseGoogleAuthDelegate : FxGoogleAuthDelegate {
       if (signInError != null) throw signInError
     } catch (e: Exception) {
       Timber.e(e, "Email sign-in failed")
-      _errorMessage.value = e.localizedMessage ?: "Sign-in failed. Check your email & password."
+      val msg = e.localizedMessage.orEmpty()
+      _errorMessage.value =
+        if (msg.contains("CONFIGURATION_NOT_FOUND", true) || msg.contains("OPERATION_NOT_ALLOWED", true)) {
+          "Email login is not enabled on Firebase Console yet. Use Continue with Google or tap Skip."
+        } else {
+          msg.ifBlank { "Sign-in failed. Check your email & password." }
+        }
     } finally {
       _isLoading.value = false
     }
@@ -202,7 +210,13 @@ private class GmsFirebaseGoogleAuthDelegate : FxGoogleAuthDelegate {
       if (createError != null) throw createError
     } catch (e: Exception) {
       Timber.e(e, "Email create-account failed")
-      _errorMessage.value = e.localizedMessage ?: "Account creation failed. Please try again."
+      val msg = e.localizedMessage.orEmpty()
+      _errorMessage.value =
+        if (msg.contains("CONFIGURATION_NOT_FOUND", true) || msg.contains("OPERATION_NOT_ALLOWED", true)) {
+          "Enable Email/Password in Firebase Console -> Authentication -> Sign-in method, or use Continue with Google / Skip."
+        } else {
+          msg.ifBlank { "Account creation failed. Please try again." }
+        }
     } finally {
       _isLoading.value = false
     }
@@ -210,9 +224,20 @@ private class GmsFirebaseGoogleAuthDelegate : FxGoogleAuthDelegate {
 
   override suspend fun signOut(context: Context) {
     _errorMessage.value = null
+    _isSkipped.value = false
     runCatching { auth.signOut() }
     runCatching { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
     _currentUser.value = null
+  }
+
+  override fun skipLogin() {
+    _errorMessage.value = null
+    _isSkipped.value = true
+  }
+
+  override fun resumeLoginPrompt() {
+    _errorMessage.value = null
+    _isSkipped.value = false
   }
 
   override fun clearError() {

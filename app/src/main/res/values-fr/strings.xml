@@ -464,7 +464,7 @@
     <string name="restore_failed">Échec de la restauration de la sauvegarde</string>
 
     <string name="discord_integration">Intégration Discord</string>
-    <string name="discord_information">echomusic utilise la bibliothèque KizzyRPC pour définir le statut de votre compte Discord. Cela implique d\'utiliser la connexion à la passerelle de Discord, ce qui peut être considéré comme une violation des conditions d\'utilisation de Discord. Toutefois, aucun cas de suspension de compte utilisateur n\'est connu pour cette raison. À utiliser à vos propres risques.\n\echomusic extraira uniquement votre jeton, et tout le reste est enregistré localement.</string>
+    <string name="discord_information">FX Player utilise la bibliothèque KizzyRPC pour définir le statut de votre compte Discord. Cela implique d\'utiliser la connexion à la passerelle de Discord, ce qui peut être considéré comme une violation des conditions d\'utilisation de Discord. Toutefois, aucun cas de suspension de compte utilisateur n\'est connu pour cette raison. À utiliser à vos propres risques.\n\FX Player extraira uniquement votre jeton, et tout le reste est enregistré localement.</string>
     <string name="dismiss">Ignorer</string>
     <string name="options">Options</string>
     <string name="preview">Aperçu</string>
@@ -558,10 +558,10 @@
     <string name="export_directory_unavailable">Impossible d\'accéder à un dossier d\'exportation sur cet appareil. Veuillez en définir un manuellement.</string>
     <string name="set_listenbrainz_token">Définir le jeton ListenBrainz</string>
 
-    <!-- Echo Extractor Settings -->
-    <string name="youtube_decryption_settings">Echo Extractor</string>
+    <!-- FX Extractor Settings -->
+    <string name="youtube_decryption_settings">FX Extractor</string>
     <string name="youtube_decryption_desc">Configurer les paramètres de l\'extracteur</string>
-    <string name="youtube_decryption_support">Echo Extractor</string>
+    <string name="youtube_decryption_support">FX Extractor</string>
     <string name="youtube_decryption_support_desc">Extrait automatiquement les configurations de lecture YouTube. Verrouillé sur Actif.</string>
     <string name="force_update_cipher">Forcer la mise à jour des configurations</string>
     <string name="force_update_cipher_desc">Télécharger les dernières correspondances de remplacement de l\'extracteur. Limité à 3 mises à jour par jour.</string>
@@ -654,6 +654,7 @@
     <string name="ai_provider_perplexity_help_desc">Configurer les paramètres IA pour visiter perplexity.ai/settings/api</string>
     <string name="ai_provider_requesty_help_desc">Configurer les paramètres IA pour visiter app.requesty.ai/api-keys</string>
     <string name="ai_provider_api_route_help_desc">Configurer les paramètres IA pour la clé API et le modèle API Route</string>
+    <string name="ai_provider_aimlapi_help_desc">Configurez les paramètres IA pour la clé AI/ML API et les réglages du modèle</string>
     <string name="ai_provider_xai_help_desc">Configurer les paramètres IA pour visiter console.x.ai</string>
     <string name="ai_setup_guide_desc">Configurer les paramètres IA pour les identifiants API</string>
     <string name="ai_target_language_desc">Configurer les paramètres IA pour la langue cible</string>
@@ -888,7 +889,7 @@
     <string name="scrobble_delay_minutes_desc">Gérer les paramètres Minutes de délai de scrobbling</string>
     <string name="ai_recommendations_refresh_desc">Configurer les paramètres IA pour Actualiser les recommandations</string>
     <string name="last_updated_desc">Gérer les paramètres Dernière mise à jour</string>
-    <string name="youtube_decryption_settings_desc">Gérer les paramètres Echo Extractor</string>
+    <string name="youtube_decryption_settings_desc">Gérer les paramètres FX Extractor</string>
     <string name="refresh_desc">Gérer les paramètres d\'actualisation</string>
     <string name="activity_status_desc">Gérer les paramètres activity_status</string>
     <string name="platform_status_desc">Gérer les paramètres platform_status</string>
@@ -908,20 +909,20 @@
     <string name="listen_together_logs_desc">Gérer les paramètres Journaux de connexion</string>
     <string name="listen_together_choose_server_desc">Gérer les paramètres Choisir un serveur</string>
 
-    <!-- Echo Brain -->
+    <!-- FX Brain -->
     <string name="echo_brain_analyzed_artists">Artistes analysés</string>
     <plurals name="echo_brain_artists_mapped">
         <item quantity="one">%1$d artiste cartographié</item>
         <item quantity="other">%1$d artistes cartographiés</item>
     </plurals>
-    <string name="echo_brain_beta">Echo Brain (Bêta)</string>
+    <string name="echo_brain_beta">FX Brain (Bêta)</string>
     <string name="echo_brain_data_management">Gestion des données</string>
     <string name="echo_brain_discovered_genres">Genres découverts</string>
     <plurals name="echo_brain_distinct_genres_identified">
         <item quantity="one">%1$d genre distinct identifié</item>
         <item quantity="other">%1$d genres distincts identifiés</item>
     </plurals>
-    <string name="echo_brain_enable">Activer Echo Brain</string>
+    <string name="echo_brain_enable">Activer FX Brain</string>
     <string name="echo_brain_enable_desc">Ajouter automatiquement des recommandations IA selon vos habitudes d\'écoute</string>
     <string name="echo_brain_export_failed">Échec de l\'exportation</string>
     <string name="echo_brain_export_profile">Exporter le profil</string>

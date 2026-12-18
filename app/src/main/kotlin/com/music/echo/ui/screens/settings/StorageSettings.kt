@@ -204,6 +204,7 @@ fun StorageSettings(
   if (clearDownloads) {
     ActionPromptDialog(
       title = stringResource(R.string.clear_all_downloads),
+      useSplitConfirm = true,
       onDismiss = { clearDownloads = false },
       onConfirm = {
         androidx.media3.exoplayer.offline.DownloadService.sendRemoveAllDownloads(
@@ -220,6 +221,7 @@ fun StorageSettings(
   if (clearCacheDialog) {
     ActionPromptDialog(
       title = stringResource(R.string.clear_song_cache),
+      useSplitConfirm = true,
       onDismiss = { clearCacheDialog = false },
       onConfirm = {
         coroutineScope.launch(Dispatchers.IO) {
@@ -234,6 +236,7 @@ fun StorageSettings(
   if (clearImageCacheDialog) {
     ActionPromptDialog(
       title = stringResource(R.string.clear_image_cache),
+      useSplitConfirm = true,
       onDismiss = { clearImageCacheDialog = false },
       onConfirm = {
         coroutineScope.launch(Dispatchers.IO) {

@@ -41,7 +41,6 @@ import echo.music.iad1tya.echomusic.updater.getBetaUpdatesSetting
 import echo.music.iad1tya.echomusic.updater.getDownloadedApkCount
 import echo.music.iad1tya.echomusic.updater.getUpdateAvailableState
 import echo.music.iad1tya.echomusic.updater.getUpdateNotificationsSetting
-import echo.music.iad1tya.echomusic.updater.saveUpdateAvailableState
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
@@ -82,7 +81,18 @@ fun UpdateSettings(
   LaunchedEffect(Unit) {
     autoClearOldApks(context)
     apkCount = getDownloadedApkCount(context)
-    saveUpdateAvailableState(context, false)
+
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+      try {
+        val url =
+          java.net.URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/releases/latest")
+        val json = url.openStream().bufferedReader().use { it.readText() }
+        val targetRelease = JSONObject(json)
+        releaseNotes = targetRelease.getString("body")
+      } catch (e: Exception) {
+        e.printStackTrace()
+      }
+    }
   }
 
   if (showInfoDialog) {
@@ -112,18 +122,27 @@ fun UpdateSettings(
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.system_update)),
             icon = painterResource(R.drawable.update),
-            title = { Text("FX Player Updates") },
+            title = { Text(stringResource(R.string.system_update)) },
             description = {
-              Text("Version ${BuildConfig.VERSION_NAME} • Managed by FX PHONK")
+              if (isUpdateAvailable) {
+                Text(
+                  text = "New update is available",
+                  color = androidx.compose.ui.graphics.Color.Red,
+                )
+              } else {
+                Text(stringResource(R.string.version, BuildConfig.VERSION_NAME))
+              }
             },
-            onClick = {},
+            onClick = {
+              context.safeOpenUri("https://fxplayer.app")
+            },
           ),
         ),
     )
 
     Text(
       text =
-        "Updates for FX Player are handled directly by FX PHONK. Official Telegram ID will be revealed soon in Extra Features.",
+        "To download updates, you will be redirected to our official site containing ads. This helps fund the app's development. Thank you for your support!",
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),

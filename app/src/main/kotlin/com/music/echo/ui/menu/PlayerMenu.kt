@@ -488,7 +488,7 @@ fun PlayerMenu(
                     type = "text/plain"
                     putExtra(
                       android.content.Intent.EXTRA_TEXT,
-                      "https://music.youtube.com/watch?v=${mediaMetadata.id}",
+                      "https://share.fxplayer.app/watch?v=${mediaMetadata.id}",
                     )
                   }
                 context.startActivity(android.content.Intent.createChooser(intent, null))

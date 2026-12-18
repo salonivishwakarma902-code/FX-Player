@@ -184,3 +184,23 @@
 -keepclasseswithmembers class echo.music.iad1tya.listentogether.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# ONNX Runtime (Beat This! beat tracking): its JNI code finds these classes, fields and methods
+# by name; renamed or removed by R8 the native run() aborts the process.
+-keep class ai.onnxruntime.** { *; }
+-keepclasseswithmembernames class ai.onnxruntime.** { native <methods>; }
+-dontwarn ai.onnxruntime.**
+
+# Keep QuickJS JNI bindings & InnerTubeX serialization/extraction intact in release builds
+-keep class com.dokar.quickjs.** { *; }
+-keepclasseswithmembernames class com.dokar.quickjs.** { native <methods>; }
+-dontwarn com.dokar.quickjs.**
+-keep class com.metrolist.innertubex.** { *; }
+-keepclassmembers class com.metrolist.innertubex.** { *; }
+-dontwarn com.metrolist.innertubex.**
+-keep class okhttp3.** { *; }
+-dontwarn okhttp3.**
+
+# Keep FX Player Auth & Security Vault classes
+-keep class echo.music.iad1tya.auth.** { *; }
+-keep class echo.music.iad1tya.security.** { *; }

@@ -3,17 +3,21 @@ package echo.music.iad1tya.ui.screens.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -24,17 +28,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.music.echo.ui.screens.wrapped.WrappedHistoryStore
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.DisableScreenshotKey
 import echo.music.iad1tya.constants.PauseListenHistoryKey
 import echo.music.iad1tya.constants.PauseSearchHistoryKey
+import echo.music.iad1tya.security.FxAppLockVault
 import echo.music.iad1tya.ui.component.DefaultDialog
+import echo.music.iad1tya.ui.component.EchoSwitch
+import echo.music.iad1tya.ui.component.FxSplitConfirmButton
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
@@ -51,12 +63,90 @@ fun PrivacySettings(
   val scrollState = androidx.compose.foundation.rememberScrollState()
 
   val database = LocalDatabase.current
+  val context = LocalContext.current
   val (pauseListenHistory, onPauseListenHistoryChange) =
     rememberPreference(key = PauseListenHistoryKey, defaultValue = false)
   val (pauseSearchHistory, onPauseSearchHistoryChange) =
     rememberPreference(key = PauseSearchHistoryKey, defaultValue = false)
   val (disableScreenshot, onDisableScreenshotChange) =
     rememberPreference(key = DisableScreenshotKey, defaultValue = false)
+
+  var appLockEnabled by remember { mutableStateOf(FxAppLockVault.isLockEnabled(context)) }
+  var biometricEnabled by remember { mutableStateOf(FxAppLockVault.isBiometricEnabled(context)) }
+  var hasPinSet by remember { mutableStateOf(FxAppLockVault.hasPin(context)) }
+  var showSetPinDialog by remember { mutableStateOf(false) }
+  var pinDraft by remember { mutableStateOf("") }
+  var pinError by remember { mutableStateOf<String?>(null) }
+
+  if (showSetPinDialog) {
+    DefaultDialog(
+      onDismiss = {
+        showSetPinDialog = false
+        pinDraft = ""
+        pinError = null
+      },
+      content = {
+        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+          Text(
+            text = "Set 4-Digit FX Vault PIN",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          Text(
+            text = "Stored only on your device using Android Keystore AES-256-GCM encryption.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Spacer(modifier = Modifier.height(12.dp))
+          OutlinedTextField(
+            value = pinDraft,
+            onValueChange = { input ->
+              val digits = input.filter { it.isDigit() }.take(6)
+              pinDraft = digits
+              pinError = null
+            },
+            label = { Text("Enter 4-6 digit PIN") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            isError = pinError != null,
+            supportingText = pinError?.let { msg -> { Text(msg) } },
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
+      },
+      buttons = {
+        TextButton(
+          onClick = {
+            showSetPinDialog = false
+            pinDraft = ""
+            pinError = null
+          },
+        ) {
+          Text(text = stringResource(android.R.string.cancel))
+        }
+        Button(
+          onClick = {
+            if (pinDraft.length < 4) {
+              pinError = "Enter at least 4 digits"
+            } else {
+              FxAppLockVault.setPin(context, pinDraft)
+              FxAppLockVault.setLockEnabled(context, true)
+              appLockEnabled = true
+              hasPinSet = true
+              showSetPinDialog = false
+              pinDraft = ""
+              pinError = null
+            }
+          },
+        ) {
+          Text(text = stringResource(android.R.string.ok))
+        }
+      },
+    )
+  }
 
   var showClearListenHistoryDialog by remember { mutableStateOf(false) }
 
@@ -71,20 +161,18 @@ fun PrivacySettings(
         )
       },
       buttons = {
-        TextButton(
-          onClick = { showClearListenHistoryDialog = false },
-        ) {
-          Text(text = stringResource(android.R.string.cancel))
-        }
-
-        TextButton(
-          onClick = {
+        FxSplitConfirmButton(
+          idleLabel = stringResource(R.string.clear_listen_history),
+          confirmLabel = stringResource(android.R.string.ok),
+          cancelLabel = stringResource(android.R.string.cancel),
+          startSplit = true,
+          onCancel = { showClearListenHistoryDialog = false },
+          onConfirm = {
             showClearListenHistoryDialog = false
+            WrappedHistoryStore.clearAll(context)
             database.query { clearListenHistory() }
           },
-        ) {
-          Text(text = stringResource(android.R.string.ok))
-        }
+        )
       },
     )
   }
@@ -146,7 +234,7 @@ fun PrivacySettings(
             title = { Text(stringResource(R.string.pause_listen_history)) },
             description = { Text(stringResource(R.string.pause_listen_history_desc)) },
             trailingContent = {
-              Switch(
+              EchoSwitch(
                 checked = pauseListenHistory,
                 onCheckedChange = onPauseListenHistoryChange,
                 thumbContent = {
@@ -186,7 +274,7 @@ fun PrivacySettings(
             title = { Text(stringResource(R.string.pause_search_history)) },
             description = { Text(stringResource(R.string.pause_search_history_desc)) },
             trailingContent = {
-              Switch(
+              EchoSwitch(
                 checked = pauseSearchHistory,
                 onCheckedChange = onPauseSearchHistoryChange,
                 thumbContent = {
@@ -226,7 +314,7 @@ fun PrivacySettings(
             title = { Text(stringResource(R.string.disable_screenshot)) },
             description = { Text(stringResource(R.string.disable_screenshot_desc)) },
             trailingContent = {
-              Switch(
+              EchoSwitch(
                 checked = disableScreenshot,
                 onCheckedChange = onDisableScreenshotChange,
                 thumbContent = {
@@ -242,6 +330,81 @@ fun PrivacySettings(
               )
             },
             onClick = { onDisableScreenshotChange(!disableScreenshot) },
+          ),
+        ),
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Material3SettingsGroup(
+      scrollState = scrollState,
+      title = "FX Security Vault (Face ID / Biometric)",
+      items =
+        listOf(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.lock),
+            title = { Text("Enable App Lock") },
+            description = { Text("Protect FX Player on launch using Face ID, Fingerprint or encrypted PIN") },
+            trailingContent = {
+              EchoSwitch(
+                checked = appLockEnabled,
+                onCheckedChange = { checked ->
+                  if (checked && !hasPinSet && !FxAppLockVault.canUseBiometric(context)) {
+                    showSetPinDialog = true
+                  } else {
+                    FxAppLockVault.setLockEnabled(context, checked)
+                    appLockEnabled = checked
+                    if (!checked) FxAppLockVault.unlock()
+                  }
+                },
+              )
+            },
+            onClick = {
+              val next = !appLockEnabled
+              if (next && !hasPinSet && !FxAppLockVault.canUseBiometric(context)) {
+                showSetPinDialog = true
+              } else {
+                FxAppLockVault.setLockEnabled(context, next)
+                appLockEnabled = next
+                if (!next) FxAppLockVault.unlock()
+              }
+            },
+          ),
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.verified_user),
+            title = { Text("Face ID / Fingerprint Unlock") },
+            description = {
+              Text(
+                if (FxAppLockVault.canUseBiometric(context))
+                  "Use hardware Face Unlock or Fingerprint scanner (on-device Keystore only)"
+                else
+                  "No enrolled Face/Fingerprint hardware detected on this device",
+              )
+            },
+            trailingContent = {
+              EchoSwitch(
+                checked = biometricEnabled,
+                onCheckedChange = { checked ->
+                  FxAppLockVault.setBiometricEnabled(context, checked)
+                  biometricEnabled = checked
+                },
+              )
+            },
+            onClick = {
+              val next = !biometricEnabled
+              FxAppLockVault.setBiometricEnabled(context, next)
+              biometricEnabled = next
+            },
+          ),
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.security),
+            title = { Text(if (hasPinSet) "Change Security PIN" else "Set Fallback PIN") },
+            description = {
+              Text(
+                if (hasPinSet) "Encrypted PIN configured (Android Keystore AES-256)"
+                else "Recommended fallback if Face Unlock doesn't recognize you in dark rooms",
+              )
+            },
+            onClick = { showSetPinDialog = true },
           ),
         ),
     )

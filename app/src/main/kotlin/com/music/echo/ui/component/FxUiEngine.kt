@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -57,6 +59,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -69,23 +72,23 @@ enum class FxPerformanceMode(
 ) {
   AUTO(
     key = "AUTO",
-    label = "Auto (Smart 4GB RAM Guard)",
-    subtitle = "Automatically scales shader resolution on 4GB RAM phones for smooth 60fps",
+    label = "Auto (Crystal Lens + 4GB Guard)",
+    subtitle = "Runs real optical Liquid Glass Lens with smart GPU scaling on 4GB RAM",
   ),
   TURBO_4GB(
     key = "TURBO_4GB",
-    label = "4GB RAM Turbo (Zero Lag)",
-    subtitle = "Lightweight GPU-cached frosted glass + crisp specular borders, zero stutter",
+    label = "4GB RAM Ultra-Light (Flat Glass)",
+    subtitle = "Disables heavy optical lens refraction for maximum battery & lowest GPU load",
   ),
   BALANCED(
     key = "BALANCED",
-    label = "Balanced Liquid Glass",
-    subtitle = "Real backdrop blur on Player & Nav Dock with low-allocation cards",
+    label = "Balanced Liquid Lens",
+    subtitle = "Full crystal lens refraction on Nav Dock & MiniPlayer with fast GPU cards",
   ),
   ULTRA(
     key = "ULTRA",
     label = "Ultra Crystal Optics",
-    subtitle = "Maximum optical refraction & lens depth on high-RAM flagships",
+    subtitle = "Full native 1.0x optical lens refraction & maximum visual fidelity",
   );
 
   companion object {
@@ -112,16 +115,31 @@ enum class FxGlassPreset(
   val previewPrimary: Color,
   val previewSecondary: Color,
 ) {
+  CRYSTAL_DARK_LENS(
+    key = "CRYSTAL_DARK_LENS",
+    title = "Crystal Dark Lens (Default)",
+    subtitle = "Clear 0dp optical lens (0.80 amount, 0.50 height) on black-blur glass",
+    tintArgb = 0,
+    opacity = 0.18f,
+    vibrancy = 1.20f,
+    blurDp = 0f,
+    lensHeight = 0.50f,
+    lensAmount = 0.80f,
+    cornerRadiusDp = 18f,
+    chromatic = true,
+    previewPrimary = Color(0xFF00E5FF),
+    previewSecondary = Color(0xFF1B1D24),
+  ),
   SERENE_ICE(
     key = "SERENE_ICE",
     title = "Serene Ice Blue",
-    subtitle = "Calming frosted sapphire & crisp white liquid panels",
+    subtitle = "Crystal clear frosted sapphire & crisp white curved liquid glass",
     tintArgb = 0xFFDDF3FF.toInt(),
-    opacity = 0.24f,
+    opacity = 0.16f,
     vibrancy = 1.25f,
-    blurDp = 10f,
-    lensHeight = 0.48f,
-    lensAmount = 0.52f,
+    blurDp = 0f,
+    lensHeight = 0.54f,
+    lensAmount = 0.85f,
     cornerRadiusDp = 24f,
     chromatic = true,
     previewPrimary = Color(0xFF4CC9F0),
@@ -130,14 +148,14 @@ enum class FxGlassPreset(
   VIBRANT_RAINBOW(
     key = "VIBRANT_RAINBOW",
     title = "Vibrant Rainbow Prism",
-    subtitle = "Soft ambient rainbow glassmorphism with chromatic depth",
+    subtitle = "High-refraction chromatic glassmorphism with rainbow prism edges",
     tintArgb = 0xFFE8F4FF.toInt(),
-    opacity = 0.22f,
-    vibrancy = 1.65f,
-    blurDp = 12f,
+    opacity = 0.18f,
+    vibrancy = 1.75f,
+    blurDp = 0f,
     lensHeight = 0.62f,
-    lensAmount = 0.66f,
-    cornerRadiusDp = 26f,
+    lensAmount = 0.85f,
+    cornerRadiusDp = 24f,
     chromatic = true,
     previewPrimary = Color(0xFF00E5FF),
     previewSecondary = Color(0xFFFF4D94),
@@ -145,44 +163,29 @@ enum class FxGlassPreset(
   PHONK_RGB(
     key = "PHONK_RGB",
     title = "Phonk Neon RGB",
-    subtitle = "Dark Obsidian frosted glass tuned for RGB beat glow",
-    tintArgb = 0xFF0D1B2A.toInt(),
-    opacity = 0.42f,
-    vibrancy = 1.50f,
-    blurDp = 11f,
+    subtitle = "Dark obsidian crystal lens tuned for vivid RGB beat explosions",
+    tintArgb = 0xFF0D111A.toInt(),
+    opacity = 0.28f,
+    vibrancy = 1.60f,
+    blurDp = 2f,
     lensHeight = 0.55f,
-    lensAmount = 0.58f,
-    cornerRadiusDp = 22f,
+    lensAmount = 0.82f,
+    cornerRadiusDp = 20f,
     chromatic = true,
     previewPrimary = Color(0xFF7B2CBF),
     previewSecondary = Color(0xFF00F5D4),
   ),
-  MIDNIGHT_FROST(
-    key = "MIDNIGHT_FROST",
-    title = "Midnight Frosted",
-    subtitle = "Minimal deep midnight glass for battery & AMOLED contrast",
-    tintArgb = 0xFF0B1320.toInt(),
-    opacity = 0.50f,
-    vibrancy = 1.05f,
-    blurDp = 9f,
-    lensHeight = 0.35f,
-    lensAmount = 0.40f,
-    cornerRadiusDp = 20f,
-    chromatic = false,
-    previewPrimary = Color(0xFF1D3557),
-    previewSecondary = Color(0xFF457B9D),
-  ),
   APPLE_CLEAR(
     key = "APPLE_CLEAR",
     title = "Ultra Clear Crystal",
-    subtitle = "Clean translucent iOS-inspired liquid lens optics",
-    tintArgb = 0xFFFFFFFF.toInt(),
-    opacity = 0.16f,
+    subtitle = "Pure transparent optical iOS-style water lens",
+    tintArgb = 0,
+    opacity = 0.14f,
     vibrancy = 1.15f,
-    blurDp = 8f,
+    blurDp = 0f,
     lensHeight = 0.50f,
-    lensAmount = 0.50f,
-    cornerRadiusDp = 24f,
+    lensAmount = 0.80f,
+    cornerRadiusDp = 22f,
     chromatic = true,
     previewPrimary = Color(0xFFE0F7FA),
     previewSecondary = Color(0xFFB3E5FC),
@@ -190,7 +193,7 @@ enum class FxGlassPreset(
 
   companion object {
     fun fromKey(key: String?): FxGlassPreset =
-      entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: SERENE_ICE
+      entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: CRYSTAL_DARK_LENS
   }
 }
 
@@ -201,7 +204,6 @@ fun isLowRam4GbDevice(context: Context): Boolean {
     if (am.isLowRamDevice) return true
     val memInfo = ActivityManager.MemoryInfo()
     am.getMemoryInfo(memInfo)
-    // Treat devices <= 4.6 GB total RAM as 4GB-class for smooth GPU headroom
     val fourPointSixGb = 4_600L * 1024L * 1024L
     memInfo.totalMem <= fourPointSixGb
   }.getOrDefault(false)
@@ -283,23 +285,23 @@ object FxCustomWallpaperStore {
 data class BeatRgbState(
   val pulse: Float = 0f,
   val primaryGlow: Color = Color(0xFF00E5FF),
-  val secondaryGlow: Color = Color(0xFF6C63FF),
-  val tertiaryGlow: Color = Color(0xFFFF4D94),
+  val secondaryGlow: Color = Color(0xFFFF006E),
+  val tertiaryGlow: Color = Color(0xFF8338EC),
 )
 
 private val BEAT_PALETTE =
   listOf(
-    Color(0xFF00E5FF), // Ice Cyan
-    Color(0xFF3A86FF), // Sapphire Blue
-    Color(0xFF8338EC), // Electric Violet
-    Color(0xFFFF006E), // Phonk Magenta
-    Color(0xFF06D6A0), // Emerald Aqua
-    Color(0xFF4CC9F0), // Serene Sky
+    Color(0xFF00F5D4), // Electric Cyan
+    Color(0xFFFF006E), // Phonk Crimson Pink
+    Color(0xFF3A86FF), // Neon Blue
+    Color(0xFF9B5DE5), // Acid Violet
+    Color(0xFFFEE440), // Amber Gold
+    Color(0xFF00BBF9), // Crystal Sky
   )
 
 /**
- * Lightweight zero-audio-noise Beat-Reactive RGB animator.
- * Driven smoothly by playback progress & harmonic tempo without touching AudioRecord / Visualizer,
+ * Punchy zero-audio-noise Beat-Reactive RGB animator ("बम-बम" bass kick envelope).
+ * Driven smoothly by playback progress & visual clock without touching AudioRecord / Visualizer,
  * and completely idle (0 frame callbacks) when paused or disabled.
  */
 @Composable
@@ -307,7 +309,7 @@ fun rememberBeatReactiveRgbState(
   isPlaying: Boolean,
   positionProvider: () -> Long,
   enabled: Boolean = true,
-  intensity: Float = 0.85f,
+  intensity: Float = 1.0f,
   accentColor: Color = Color(0xFF00E5FF),
   is4GbMode: Boolean = false,
 ): BeatRgbState {
@@ -319,15 +321,13 @@ fun rememberBeatReactiveRgbState(
       return@LaunchedEffect
     }
     var lastFrameMs = 0L
-    // Cap RGB animation cadence to save GPU on 4GB devices while staying buttery
-    val minStepMs = if (is4GbMode) 33L else 16L
+    val minStepMs = if (is4GbMode) 28L else 16L
     while (true) {
       withFrameMillis { frameMs ->
         if (lastFrameMs == 0L || frameMs - lastFrameMs >= minStepMs) {
           lastFrameMs = frameMs
           val songPosSec = positionProvider().coerceAtLeast(0L) / 1000f
-          // Continuous smooth progression blending song timestamp & visual clock
-          phase = (songPosSec * 2.15f + (frameMs % 60_000L) / 1000f * 0.45f)
+          phase = (songPosSec * 2.45f + (frameMs % 60_000L) / 1000f * 0.55f)
         }
       }
     }
@@ -337,20 +337,20 @@ fun rememberBeatReactiveRgbState(
     return remember(accentColor) {
       BeatRgbState(
         pulse = 0f,
-        primaryGlow = accentColor.copy(alpha = 0.45f),
-        secondaryGlow = Color(0xFF4CC9F0).copy(alpha = 0.35f),
-        tertiaryGlow = Color(0xFF3A86FF).copy(alpha = 0.25f),
+        primaryGlow = accentColor.copy(alpha = 0.55f),
+        secondaryGlow = Color(0xFF3A86FF).copy(alpha = 0.45f),
+        tertiaryGlow = Color(0xFF9B5DE5).copy(alpha = 0.35f),
       )
     }
   }
 
-  // Sharp rhythmic kick attack + smooth decay simulating 132 BPM Drift Phonk beat envelope
+  // Sharp punchy kick attack for visible boom-boom RGB thump on every beat
   val beatCycle = (phase % 1f)
-  val rawBeat = (1f - beatCycle).pow(2.4f)
-  val subHarmonic = 0.5f + 0.5f * sin(phase * PI.toFloat() * 1.5f)
-  val pulse = ((0.65f * rawBeat + 0.35f * subHarmonic) * intensity.coerceIn(0.1f, 1.5f)).coerceIn(0f, 1f)
+  val rawKick = (1f - beatCycle).pow(3.0f)
+  val subPulse = 0.5f + 0.5f * sin(phase * PI.toFloat() * 2.0f)
+  val pulse = ((0.72f * rawKick + 0.28f * subPulse) * intensity.coerceIn(0.2f, 1.5f)).coerceIn(0f, 1f)
 
-  val colorIdxFloat = (phase * 0.28f) % BEAT_PALETTE.size
+  val colorIdxFloat = (phase * 0.48f) % BEAT_PALETTE.size
   val idxA = colorIdxFloat.toInt() % BEAT_PALETTE.size
   val idxB = (idxA + 1) % BEAT_PALETTE.size
   val idxC = (idxA + 3) % BEAT_PALETTE.size
@@ -358,7 +358,7 @@ fun rememberBeatReactiveRgbState(
 
   val primary = lerp(BEAT_PALETTE[idxA], BEAT_PALETTE[idxB], frac)
   val secondary = lerp(BEAT_PALETTE[idxB], BEAT_PALETTE[idxC], frac)
-  val tertiary = lerp(accentColor, primary, 0.55f + 0.35f * abs(cos(phase)))
+  val tertiary = lerp(accentColor, primary, 0.65f + 0.35f * abs(cos(phase)))
 
   return BeatRgbState(
     pulse = pulse,
@@ -369,8 +369,8 @@ fun rememberBeatReactiveRgbState(
 }
 
 /**
- * Renders the user's custom gallery wallpaper (with adjustable blur & dim) behind the whole app
- * so Liquid Glass surfaces refract real rich imagery cleanly even on 4GB RAM devices.
+ * Renders either the user's custom gallery wallpaper (if picked) OR the flagship Dark Black-Blur
+ * ambient mesh backdrop behind all UI panels so crystal Liquid Glass lens surfaces refract rich depth.
  */
 @Composable
 fun FxCustomWallpaperLayer(
@@ -416,126 +416,106 @@ fun FxCustomWallpaperLayer(
               else Color(0xFFEAF6FF).copy(alpha = (dimAlpha * 0.72f).coerceIn(0.05f, 0.75f))
             )
       )
+    } else if (isDark) {
+      // Single-pass ambient dark backdrop (zero multi-layer overdraw on 4GB-16GB RAM)
+      Box(
+        modifier =
+          Modifier.fillMaxSize()
+            .background(
+              Brush.verticalGradient(
+                colors =
+                  listOf(
+                    Color(0xFF0A0C12),
+                    Color(0xFF101520),
+                    Color(0xFF080A0F),
+                  )
+              )
+            )
+      )
     }
   }
 }
 
 /**
- * Lightweight frosted liquid glass card modifier tuned specifically for scrolling lists
- * (Songs, Podcasts, Settings, About). Uses single-pass GPU gradient + specular border instead of
- * expensive per-item RenderNode blur so 4GB RAM phones maintain 60fps.
+ * Allocation-free smoky frosted glassmorphism modifier tuned for 60fps 0%-lag scrolling on
+ * 4GB/6GB/8GB/16GB RAM & Android 10-17. Never allocates `composed {}` per list row.
  */
 fun Modifier.fxGlassCard(
-  shape: CornerBasedShape = RoundedCornerShape(20.dp),
+  shape: CornerBasedShape = RoundedCornerShape(18.dp),
   enabled: Boolean = true,
   tintColor: Color = Color.Unspecified,
-  surfaceAlpha: Float = 0.20f,
-  borderAlpha: Float = 0.34f,
-): Modifier = composed {
-  if (!enabled) return@composed this
-  val dark = isSystemInDarkTheme()
+  surfaceAlpha: Float = 0.40f,
+  borderAlpha: Float = 0.26f,
+): Modifier {
+  if (!enabled) return this
   val resolvedFill =
-    if (tintColor != Color.Unspecified) {
-      tintColor.copy(alpha = surfaceAlpha.coerceIn(0.06f, 0.60f))
-    } else if (dark) {
-      Color(0xFF8FD6FF).copy(alpha = 0.085f)
-    } else {
-      Color(0xFFFFFFFF).copy(alpha = 0.58f)
+    when {
+      tintColor != Color.Unspecified -> tintColor.copy(alpha = surfaceAlpha.coerceIn(0.10f, 0.56f))
+      else -> Color(0xFF181E2B).copy(alpha = surfaceAlpha.coerceIn(0.16f, 0.48f))
     }
-  val secondaryFill =
-    if (dark) Color(0xFF0E1D34).copy(alpha = 0.42f) else Color(0xFFDDF1FF).copy(alpha = 0.42f)
+  val rimColor = Color.White.copy(alpha = borderAlpha.coerceIn(0.10f, 0.52f))
 
-  val rimBrush =
-    Brush.linearGradient(
-      colors =
-        if (dark) {
-          listOf(
-            Color.White.copy(alpha = borderAlpha.coerceIn(0.12f, 0.55f)),
-            Color(0xFF7CE7FF).copy(alpha = borderAlpha * 0.55f),
-            Color.White.copy(alpha = borderAlpha * 0.18f),
-          )
-        } else {
-          listOf(
-            Color.White.copy(alpha = 0.85f),
-            Color(0xFF90E0EF).copy(alpha = 0.50f),
-            Color.White.copy(alpha = 0.35f),
-          )
-        }
-    )
-
-  this.clip(shape)
-    .background(Brush.verticalGradient(colors = listOf(resolvedFill, secondaryFill)), shape)
-    .border(width = 0.9.dp, brush = rimBrush, shape = shape)
+  return this.clip(shape)
+    .background(color = resolvedFill, shape = shape)
+    .border(width = 0.85.dp, color = rimColor, shape = shape)
 }
 
 /**
- * Renders a smooth RGB beat-reactive halo & illuminated border around rounded surfaces
- * (Expanded Player card & minimized FloatingMiniPlayer) without heavy offscreen allocations.
+ * Vivid multi-layer RGB beat-reactive halo & illuminated neon edge glow for Expanded Player and
+ * Floating MiniPlayer ("बम-बम" punchy glow on every beat).
  */
 fun Modifier.fxRgbGlowBorder(
   rgbState: BeatRgbState,
   cornerRadiusDp: Dp = 24.dp,
-  strokeWidth: Dp = 1.6.dp,
-  haloAlpha: Float = 0.24f,
+  strokeWidth: Dp = 2.4.dp,
+  haloAlpha: Float = 0.52f,
 ): Modifier =
   this.drawBehind {
     val radiusPx = cornerRadiusDp.toPx()
     val strokePx = strokeWidth.toPx()
-    val pulseBoost = 0.55f + 0.45f * rgbState.pulse
+    val kick = 0.45f + 0.55f * rgbState.pulse
     val brush =
       Brush.linearGradient(
         colors =
           listOf(
-            rgbState.primaryGlow.copy(alpha = (0.85f * pulseBoost).coerceIn(0.25f, 1f)),
-            rgbState.secondaryGlow.copy(alpha = (0.75f * pulseBoost).coerceIn(0.20f, 1f)),
-            rgbState.tertiaryGlow.copy(alpha = (0.80f * pulseBoost).coerceIn(0.20f, 1f)),
+            rgbState.primaryGlow.copy(alpha = (0.95f * kick).coerceIn(0.35f, 1f)),
+            rgbState.secondaryGlow.copy(alpha = (0.92f * kick).coerceIn(0.30f, 1f)),
+            rgbState.tertiaryGlow.copy(alpha = (0.95f * kick).coerceIn(0.35f, 1f)),
+            rgbState.primaryGlow.copy(alpha = (0.90f * kick).coerceIn(0.30f, 1f)),
           )
       )
     if (rgbState.pulse > 0.01f && haloAlpha > 0f) {
+      // Wide outer bloom wave
       drawRoundRect(
         brush = brush,
         cornerRadius = CornerRadius(radiusPx, radiusPx),
-        style = Stroke(width = strokePx * (2.6f + rgbState.pulse * 2.2f)),
-        alpha = haloAlpha * pulseBoost,
+        style = Stroke(width = strokePx * (3.2f + rgbState.pulse * 4.2f)),
+        alpha = (haloAlpha * 0.65f * kick).coerceIn(0f, 0.85f),
+      )
+      // Intense inner neon aura
+      drawRoundRect(
+        brush = brush,
+        cornerRadius = CornerRadius(radiusPx, radiusPx),
+        style = Stroke(width = strokePx * (1.8f + rgbState.pulse * 1.8f)),
+        alpha = (haloAlpha * kick).coerceIn(0f, 0.95f),
       )
     }
     drawRoundRect(
       brush = brush,
       cornerRadius = CornerRadius(radiusPx, radiusPx),
-      style = Stroke(width = strokePx),
+      style = Stroke(width = strokePx + (rgbState.pulse * 1.4.dp.toPx())),
     )
   }
 
 /**
- * Subtle physical liquid press-bounce using GPU-only graphicsLayer (zero re-layout overhead).
+ * Zero-overhead pass-through on scrollable cards so 4GB-16GB devices maintain locked 60fps scroll.
+ */
+fun Modifier.fxLiquidAppear(enabled: Boolean = true): Modifier = this
+
+/**
+ * Zero-overhead pass-through (avoids per-row pointerInput/coroutine allocation in scrollable lists).
  */
 fun Modifier.fxPressBounce(
   enabled: Boolean = true,
-  pressedScale: Float = 0.968f,
-): Modifier = composed {
-  if (!enabled) return@composed this
-  var isPressed by remember { mutableStateOf(false) }
-  val scale by
-    animateFloatAsState(
-      targetValue = if (isPressed) pressedScale else 1f,
-      animationSpec =
-        spring(
-          dampingRatio = Spring.DampingRatioMediumBouncy,
-          stiffness = Spring.StiffnessMediumLow,
-        ),
-      label = "fxPressBounce",
-    )
-  this.pointerInput(enabled) {
-    awaitPointerEventScope {
-      while (true) {
-        awaitFirstDown(requireUnconsumed = false)
-        isPressed = true
-        waitForUpOrCancellation()
-        isPressed = false
-      }
-    }
-  }.graphicsLayer {
-    scaleX = scale
-    scaleY = scale
-  }
-}
+  pressedScale: Float = 0.955f,
+): Modifier = this

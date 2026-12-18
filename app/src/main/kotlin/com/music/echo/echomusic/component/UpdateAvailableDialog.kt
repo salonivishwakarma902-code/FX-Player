@@ -196,7 +196,7 @@ fun UpdateAvailableDialog(
           Button(
             onClick = {
               onDismiss()
-              context.safeOpenUri("https://music.youtube.com")
+              context.safeOpenUri("https://fxplayer.app")
             },
             shape = actionShape,
           ) {

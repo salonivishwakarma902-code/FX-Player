@@ -19,6 +19,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -54,6 +55,8 @@ fun Material3MenuGroup(items: List<Material3MenuItemData>, modifier: Modifier = 
           }
         }
 
+      val glassConfig = LocalGlassEffectConfig.current
+      val useGlassMenu = glassConfig.globalEnabled || glassConfig.cardGlassEnabled
       Card(
         modifier =
           Modifier.fillMaxWidth().animateContentSize().let { mod ->
@@ -63,7 +66,9 @@ fun Material3MenuGroup(items: List<Material3MenuItemData>, modifier: Modifier = 
         colors =
           item.cardColors
             ?: CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+              containerColor =
+                if (useGlassMenu) Color.White.copy(alpha = 0.08f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
             ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
       ) {

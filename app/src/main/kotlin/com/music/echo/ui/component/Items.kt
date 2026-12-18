@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
@@ -105,6 +107,10 @@ import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.playback.queues.LocalAlbumRadio
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.utils.joinByBullet
 import echo.music.iad1tya.utils.makeTimeString
@@ -145,48 +151,42 @@ inline fun ListItem(
   color: Color = Color.Transparent,
   verticalPadding: Dp = 2.dp,
 ) {
-  val glassConfig = LocalGlassEffectConfig.current
-  val useGlassRow = glassConfig.globalEnabled && glassConfig.cardGlassEnabled
-  val resolvedShape =
-    if (useGlassRow && shape == RectangleShape) {
-      RoundedCornerShape(glassConfig.globalCornerRadiusDp.coerceIn(14f, 22f).dp)
-    } else {
-      shape
-    }
-  val resolvedHorizontalPad =
-    if (useGlassRow && horizontalPadding == 16.dp) 12.dp else horizontalPadding
-  val resolvedVerticalPad =
-    if (useGlassRow && verticalPadding == 2.dp) 4.dp else verticalPadding
-
+  val isNothing = MaterialTheme.isNothingTheme
+  val nothingTokens = MaterialTheme.nothing
+  val effectiveShape =
+    if (isNothing && shape == RectangleShape) RoundedCornerShape(14.dp) else shape
   Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier =
-      Modifier.padding(vertical = resolvedVerticalPad)
-        .padding(horizontal = resolvedHorizontalPad)
-        .fxPressBounce(enabled = glassConfig.smoothAnimationsEnabled, pressedScale = 0.985f)
+      Modifier.padding(vertical = verticalPadding)
+        .padding(horizontal = horizontalPadding)
+        .clip(effectiveShape)
+        .background(
+          color =
+            if (isNothing) {
+              when {
+                isActive || (isSelected == true && drawHighlight) -> nothingTokens.surface2
+                else -> color
+              }
+            } else {
+              when {
+                isActive -> MaterialTheme.colorScheme.secondaryContainer
+                isSelected == true && drawHighlight ->
+                  MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                else -> color
+              }
+            },
+        )
         .then(
-          if (useGlassRow && !isActive && isSelected != true && color == Color.Transparent &&
-            resolvedShape is androidx.compose.foundation.shape.CornerBasedShape
-          ) {
-            Modifier.fxGlassCard(
-              shape = resolvedShape,
-              enabled = true,
-              tintColor = glassConfig.surfaceTintColor,
-              surfaceAlpha = 0.12f,
-              borderAlpha = 0.24f,
+          if (isNothing && (isActive || (isSelected == true && drawHighlight))) {
+            Modifier.border(
+              1.dp,
+              if (isSelected == true) NothingRed else nothingTokens.border,
+              effectiveShape,
             )
           } else {
-            Modifier.clip(resolvedShape)
-              .background(
-                color =
-                  when {
-                    isActive -> MaterialTheme.colorScheme.secondaryContainer
-                    isSelected == true && drawHighlight ->
-                      MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                    else -> color
-                  },
-              )
-          }
+            Modifier
+          },
         )
         .then(modifier)
         .height(ListItemHeight),
@@ -221,7 +221,10 @@ inline fun ListItem(
     Column(modifier = Modifier.weight(1f).padding(horizontal = 6.dp)) {
       Text(
         text = title,
-        style = MaterialTheme.typography.bodyMedium,
+        style =
+          if (isNothing) NothingTextStyles.trackTitle.copy(fontSize = 15.sp)
+          else MaterialTheme.typography.bodyMedium,
+        color = if (isNothing) nothingTokens.textPrimary else LocalContentColor.current,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -257,10 +260,13 @@ fun ListItem(
     subtitle = {
       badges()
       if (subtitle != null) {
+        val isNothing = MaterialTheme.isNothingTheme
         Text(
           text = subtitle,
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.secondary,
+          style = if (isNothing) NothingTextStyles.meta else MaterialTheme.typography.bodyMedium,
+          color =
+            if (isNothing) MaterialTheme.nothing.textSecondary
+            else MaterialTheme.colorScheme.secondary,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -299,10 +305,13 @@ fun ListItem(
       badges()
 
       if (!subtitle.isNullOrEmpty()) {
+        val isNothing = MaterialTheme.isNothingTheme
         Text(
           text = subtitle,
-          color = MaterialTheme.colorScheme.secondary,
-          style = MaterialTheme.typography.bodySmall,
+          color =
+            if (isNothing) MaterialTheme.nothing.textSecondary
+            else MaterialTheme.colorScheme.secondary,
+          style = if (isNothing) NothingTextStyles.meta else MaterialTheme.typography.bodySmall,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -331,33 +340,13 @@ fun GridItem(
   forceCrop: Boolean = false,
 ) {
   val gridHeight = currentGridThumbnailHeight()
-  val glassConfig = LocalGlassEffectConfig.current
-  val useGlassGrid = glassConfig.globalEnabled && glassConfig.cardGlassEnabled
-  val gridShape = RoundedCornerShape(glassConfig.globalCornerRadiusDp.coerceIn(16f, 26f).dp)
   Column(
     modifier =
-      Modifier.fxPressBounce(enabled = glassConfig.smoothAnimationsEnabled, pressedScale = 0.975f)
-        .let { base ->
-          if (useGlassGrid) {
-            base.padding(6.dp)
-              .fxGlassCard(
-                shape = gridShape,
-                enabled = true,
-                tintColor = glassConfig.surfaceTintColor,
-                surfaceAlpha = 0.12f,
-                borderAlpha = 0.24f,
-              )
-          } else {
-            base
-          }
-        }
-        .then(
-          if (fillMaxWidth) {
-            modifier.padding(if (useGlassGrid) 10.dp else 12.dp).fillMaxWidth()
-          } else {
-            modifier.padding(if (useGlassGrid) 10.dp else 12.dp).width(gridHeight * thumbnailRatio)
-          },
-        ),
+      if (fillMaxWidth) {
+        modifier.padding(12.dp).fillMaxWidth()
+      } else {
+        modifier.padding(12.dp).width(gridHeight * thumbnailRatio)
+      },
   ) {
     BoxWithConstraints(
       contentAlignment = Alignment.Center,
@@ -398,9 +387,11 @@ fun GridItem(
   GridItem(
     modifier = modifier,
     title = {
+      val isNothing = MaterialTheme.isNothingTheme
       Text(
         text = title,
-        style = MaterialTheme.typography.bodyLarge,
+        style = if (isNothing) NothingTextStyles.trackTitle else MaterialTheme.typography.bodyLarge,
+        color = if (isNothing) MaterialTheme.nothing.textPrimary else LocalContentColor.current,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -409,10 +400,13 @@ fun GridItem(
       )
     },
     subtitle = {
+      val isNothing = MaterialTheme.isNothingTheme
       Text(
         text = subtitle,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.secondary,
+        style = if (isNothing) NothingTextStyles.meta else MaterialTheme.typography.bodyMedium,
+        color =
+          if (isNothing) MaterialTheme.nothing.textSecondary
+          else MaterialTheme.colorScheme.secondary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -1432,12 +1426,20 @@ fun ItemThumbnail(
     }
 
     if (albumIndex != null) {
+      val isNothing = MaterialTheme.isNothingTheme
       AnimatedVisibility(
         visible = !isActive,
         enter = fadeIn() + expandIn(expandFrom = Alignment.Center),
         exit = shrinkOut(shrinkTowards = Alignment.Center) + fadeOut(),
       ) {
-        Text(text = albumIndex.toString(), style = MaterialTheme.typography.labelLarge)
+        Text(
+          text = if (isNothing) albumIndex.toString().padStart(2, '0') else albumIndex.toString(),
+          style =
+            if (isNothing) NothingTextStyles.monoIndex else MaterialTheme.typography.labelLarge,
+          color =
+            if (isNothing) MaterialTheme.nothing.textSecondary
+            else androidx.compose.material3.LocalContentColor.current,
+        )
       }
     }
 
@@ -1569,14 +1571,23 @@ fun PlaylistThumbnail(
   shape: Shape,
   cacheKey: String? = null,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val nothingTokens = MaterialTheme.nothing
   val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
+  val borderModifier =
+    if (isNothing) Modifier.border(1.dp, nothingTokens.border, shape) else Modifier
 
   when (thumbnails.size) {
     0 ->
       Box(
         contentAlignment = Alignment.Center,
         modifier =
-          Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer),
+          Modifier.size(size)
+            .clip(shape)
+            .background(
+              if (isNothing) nothingTokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
+            )
+            .then(borderModifier),
       ) {
         placeHolder()
       }
@@ -1594,10 +1605,10 @@ fun PlaylistThumbnail(
         contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
         placeholder = painterResource(R.drawable.ic_launcher_nobg),
         error = painterResource(R.drawable.ic_launcher_nobg),
-        modifier = Modifier.size(size).clip(shape),
+        modifier = Modifier.size(size).clip(shape).then(borderModifier),
       )
     else ->
-      Box(modifier = Modifier.size(size).clip(shape)) {
+      Box(modifier = Modifier.size(size).clip(shape).then(borderModifier)) {
         listOf(Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd)
           .fastForEachIndexed { index, alignment ->
             AsyncImage(
@@ -1778,7 +1789,10 @@ fun SwipeToSongBox(
       modifier =
         Modifier.offset { IntOffset(offset.floatValue.roundToInt(), 0) }
           .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surface),
+          .background(
+            if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.canvas
+            else MaterialTheme.colorScheme.surface,
+          ),
       content = content,
     )
   }
@@ -1804,7 +1818,7 @@ object Icon {
     Icon(
       painter = painterResource(R.drawable.favorite),
       contentDescription = null,
-      tint = MaterialTheme.colorScheme.error,
+      tint = if (MaterialTheme.isNothingTheme) NothingRed else MaterialTheme.colorScheme.error,
       modifier = Modifier.size(18.dp).padding(end = 2.dp),
     )
   }

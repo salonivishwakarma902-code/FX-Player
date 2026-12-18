@@ -14,6 +14,7 @@ interface FxGoogleAuthDelegate {
   val currentUser: StateFlow<FxAuthUser?>
   val isLoading: StateFlow<Boolean>
   val errorMessage: StateFlow<String?>
+  val isSkipped: StateFlow<Boolean>
 
   fun initialize(context: Context)
 
@@ -24,6 +25,10 @@ interface FxGoogleAuthDelegate {
   suspend fun createAccountWithEmail(displayName: String, email: String, password: String)
 
   suspend fun signOut(context: Context)
+
+  fun skipLogin()
+
+  fun resumeLoginPrompt()
 
   fun clearError()
 }
@@ -40,6 +45,9 @@ object FxGoogleAuth {
   val errorMessage: StateFlow<String?>
     get() = delegate.errorMessage
 
+  val isSkipped: StateFlow<Boolean>
+    get() = delegate.isSkipped
+
   fun initialize(context: Context) = delegate.initialize(context)
 
   suspend fun signInWithGoogle(activityContext: Context) =
@@ -52,6 +60,10 @@ object FxGoogleAuth {
     delegate.createAccountWithEmail(displayName, email, password)
 
   suspend fun signOut(context: Context) = delegate.signOut(context)
+
+  fun skipLogin() = delegate.skipLogin()
+
+  fun resumeLoginPrompt() = delegate.resumeLoginPrompt()
 
   fun clearError() = delegate.clearError()
 }

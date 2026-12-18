@@ -1,9 +1,16 @@
 package echo.music.iad1tya.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -77,8 +84,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import echo.music.iad1tya.R
 import echo.music.iad1tya.auth.FxGoogleAuth
+import echo.music.iad1tya.constants.FxCustomBgBlurKey
+import echo.music.iad1tya.constants.FxCustomBgDimKey
+import echo.music.iad1tya.constants.FxCustomBgPathKey
+import echo.music.iad1tya.ui.component.FxCustomWallpaperLayer
 import echo.music.iad1tya.ui.component.fxGlassCard
 import echo.music.iad1tya.ui.component.fxPressBounce
+import echo.music.iad1tya.utils.rememberPreference
 import kotlinx.coroutines.launch
 
 @Composable
@@ -112,60 +124,100 @@ fun FxGoogleLoginScreen() {
       label = "loginCardAlpha",
     )
 
-  Box(
-    modifier =
-      Modifier.fillMaxSize()
-        .background(
-          Brush.verticalGradient(
-            colors =
-              listOf(
-                Color(0xFF071124),
-                Color(0xFF0D2142),
-                Color(0xFF101734),
-                Color(0xFF060B18),
-              )
-          )
-        )
-  ) {
-    // Soft ambient rainbow liquid lighting orbs behind glass UI (zero-overhead static radial brushes)
+    val (fxBgPath) = rememberPreference(FxCustomBgPathKey, defaultValue = "")
+    val (fxBgBlur) = rememberPreference(FxCustomBgBlurKey, defaultValue = 24f)
+    val (fxBgDim) = rememberPreference(FxCustomBgDimKey, defaultValue = 0.62f)
+    val primaryAura = MaterialTheme.colorScheme.primary
+    val secondaryAura = MaterialTheme.colorScheme.tertiary
+    val infiniteAurora = rememberInfiniteTransition(label = "loginAurora")
+    val auroraShift by
+      infiniteAurora.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(4600, easing = LinearEasing), RepeatMode.Reverse),
+        label = "auroraShift",
+      )
     Box(
       modifier =
         Modifier.fillMaxSize()
-          .background(
-            Brush.radialGradient(
-              colors = listOf(Color(0x4000E5FF), Color.Transparent),
-              radius = 680f,
-            )
-          )
-    )
-    Box(
-      modifier =
-        Modifier.fillMaxSize()
-          .background(
-            Brush.radialGradient(
-              colors = listOf(Color(0x328338EC), Color.Transparent),
-              center = androidx.compose.ui.geometry.Offset(920f, 1550f),
-              radius = 760f,
-            )
-          )
-    )
-
-    Column(
-      modifier =
-        Modifier.fillMaxSize()
-          .systemBarsPadding()
-          .imePadding()
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 22.dp, vertical = 24.dp)
-          .graphicsLayer {
-            scaleX = cardScale
-            scaleY = cardScale
-            alpha = cardAlpha
-          },
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.SpaceBetween,
+          .background(MaterialTheme.colorScheme.background)
     ) {
-      Spacer(modifier = Modifier.height(10.dp))
+      FxCustomWallpaperLayer(
+        bgPath = fxBgPath,
+        blurDp = fxBgBlur,
+        dimAlpha = fxBgDim.coerceAtMost(0.42f),
+        isDark = true,
+        is4GbLowRam = false,
+      )
+      // Animated crystalline aurora backdrop synced with theme palette
+      Canvas(modifier = Modifier.fillMaxSize()) {
+        val cx1 = size.width * (0.22f + 0.56f * auroraShift)
+        val cy1 = size.height * (0.24f + 0.14f * auroraShift)
+        val cx2 = size.width * (0.82f - 0.50f * auroraShift)
+        val cy2 = size.height * (0.76f - 0.16f * auroraShift)
+        drawCircle(
+          brush =
+            Brush.radialGradient(
+              colors = listOf(primaryAura.copy(alpha = 0.28f), Color.Transparent),
+              center = androidx.compose.ui.geometry.Offset(cx1, cy1),
+              radius = size.minDimension * 0.72f,
+            ),
+          radius = size.minDimension * 0.72f,
+          center = androidx.compose.ui.geometry.Offset(cx1, cy1),
+        )
+        drawCircle(
+          brush =
+            Brush.radialGradient(
+              colors = listOf(secondaryAura.copy(alpha = 0.22f), Color.Transparent),
+              center = androidx.compose.ui.geometry.Offset(cx2, cy2),
+              radius = size.minDimension * 0.68f,
+            ),
+          radius = size.minDimension * 0.68f,
+          center = androidx.compose.ui.geometry.Offset(cx2, cy2),
+        )
+      }
+
+      Column(
+        modifier =
+          Modifier.fillMaxSize()
+            .systemBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 22.dp, vertical = 18.dp)
+            .graphicsLayer {
+              scaleX = cardScale
+              scaleY = cardScale
+              alpha = cardAlpha
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.End,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Box(
+            modifier =
+              Modifier.fxPressBounce(!isLoading)
+                .fxGlassCard(
+                  shape = RoundedCornerShape(999.dp),
+                  surfaceAlpha = 0.64f,
+                  borderAlpha = 0.24f,
+                )
+                .clickable(enabled = !isLoading) {
+                  FxGoogleAuth.skipLogin()
+                }
+                .padding(horizontal = 18.dp, vertical = 9.dp),
+          ) {
+            Text(
+              text = "Skip",
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.SemiBold,
+              color = Color.White.copy(alpha = 0.92f),
+            )
+          }
+        }
 
       // Frosted Liquid Glass Brand Hero
       Column(
@@ -484,9 +536,9 @@ fun FxGoogleLoginScreen() {
       Spacer(modifier = Modifier.height(12.dp))
 
       Text(
-        text = "Secured by Firebase Auth • Optimized for smooth 4GB RAM performance",
+        text = "Account stored securely on server • Local 20 MB smart vault",
         style = MaterialTheme.typography.labelSmall,
-        color = Color(0xFF7CA7C9),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
       )
     }
