@@ -59,7 +59,7 @@ jobs:
         "$BUILD_TOOLS/aapt2" dump strings "$APK_PATH" | grep -i "echo music" | head -n 20 || true
 
     - name: Upload Signed FX Player APK
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: FX-Player-v2.1.11-Signed-APK
         path: app/build/outputs/apk/phoneEmulatorGms/release/*.apk
